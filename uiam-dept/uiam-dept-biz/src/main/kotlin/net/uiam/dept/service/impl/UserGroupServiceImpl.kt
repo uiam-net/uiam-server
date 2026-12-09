@@ -8,8 +8,10 @@ import net.uiam.authz.domain.enums.RoleSourceEnum
 import net.uiam.authz.domain.enums.SubjectTypeEnum
 import net.uiam.authz.repository.RoleRepository
 import net.uiam.authz.repository.SubjectRoleRepository
+import net.uiam.core.bridge.ISourceManagedGuard
 import net.uiam.core.context.RequestContext
 import net.uiam.core.domain.enums.ErrorCodeEnum
+import net.uiam.core.domain.enums.bridge.BridgeEntityType
 import tech.zhenbei.unilibs.rest.pagination.PageResult
 import net.uiam.core.exception.throwError
 import net.uiam.core.service.identity.IMembershipBaseService
@@ -44,7 +46,8 @@ open class UserGroupServiceImpl(
     private val roleRepository: RoleRepository,
     private val tenantBaseService: ITenantBaseService,
     private val spaceService: ISpaceService,
-    private val membershipBaseService: IMembershipBaseService
+    private val membershipBaseService: IMembershipBaseService,
+    private val sourceManagedGuard: ISourceManagedGuard? = null,
 ) : IUserGroupService {
 
     private val logger = LoggerFactory.getLogger(UserGroupServiceImpl::class.java)
@@ -92,6 +95,7 @@ open class UserGroupServiceImpl(
         logger.info("更新用户组: uuid={}", uuid)
 
         val entity = requireUserGroup(uuid)
+        sourceManagedGuard?.assertWritable(BridgeEntityType.GROUP, listOfNotNull(entity.id))
 
         // 2. 检查代码唯一性（如果修改了代码）
         if (!req.code.isNullOrBlank() && req.code != entity.code) {
@@ -125,6 +129,7 @@ open class UserGroupServiceImpl(
         val entity = requireUserGroup(uuid)
         val internalId = entity.id
             ?: throwError(ErrorCodeEnum.RESOURCE_NOT_FOUND, "用户组内部ID缺失: $uuid")
+        sourceManagedGuard?.assertWritable(BridgeEntityType.GROUP, listOf(internalId))
 
         // 软删除
         entity.deletedAt = java.time.LocalDateTime.now()
@@ -194,6 +199,7 @@ open class UserGroupServiceImpl(
         val group = requireUserGroup(groupId)
         val internalGroupId = group.id
             ?: throwError(ErrorCodeEnum.RESOURCE_NOT_FOUND, "用户组内部ID缺失: $groupId")
+        sourceManagedGuard?.assertWritable(BridgeEntityType.GROUP, listOf(internalGroupId))
 
         // 2. 添加成员
         var addedCount = 0
@@ -228,6 +234,7 @@ open class UserGroupServiceImpl(
 
         val internalGroupId = requireUserGroup(groupId).id
             ?: throwError(ErrorCodeEnum.RESOURCE_NOT_FOUND, "用户组内部ID缺失: $groupId")
+        sourceManagedGuard?.assertWritable(BridgeEntityType.GROUP, listOf(internalGroupId))
         var removedCount = 0
         userIds.forEach { userIdentifier ->
             val membershipId = resolveMembershipInternalId(userIdentifier)

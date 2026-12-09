@@ -44,6 +44,14 @@ open class IdentitySourceRepository(
             .fetchOne(::map)
     }
 
+    /** 串行化同一身份源的目录变更与主权切换，调用方须处于事务中。 */
+    open fun lockForProvisioning(id: Long, tenantId: Long): IdentitySourceEntity? =
+        dsl.select(*allFields)
+            .from(table)
+            .where(t.ID.eq(id).and(t.TENANT_ID.eq(tenantId)).andTenantIdIfScoped(t).and(t.DELETED_AT.isNull))
+            .forUpdate()
+            .fetchOne(::map)
+
     open fun findByCode(tenantId: Long, code: String): IdentitySourceEntity? {
         return dsl.select(*allFields)
             .from(table)
@@ -279,5 +287,9 @@ open class IdentitySourceRepository(
     companion object {
         /** Sidecar 桥接身份源类型值（identity_identity_sources.type）。 */
         const val SOURCE_TYPE_SIDECAR = "erp_sidecar"
+        const val SOURCE_TYPE_SCIM = "scim"
+
+        fun hasBoundProvisioningClient(type: String?): Boolean =
+            type == SOURCE_TYPE_SIDECAR || type == SOURCE_TYPE_SCIM
     }
 }

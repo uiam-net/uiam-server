@@ -51,6 +51,8 @@ class SubjectTokenRevocationServiceImplTest {
 
     @BeforeEach
     fun setUp() {
+        `when`(applicationRepository.findAppById(42L))
+            .thenReturn(net.uiam.authn.domain.entity.ApplicationEntity(id = 42L, tenantId = 1L))
         service = SubjectTokenRevocationServiceImpl(
             oauth2Repository = oauth2Repository,
             tokenBlacklistService = tokenBlacklistService,
@@ -61,9 +63,11 @@ class SubjectTokenRevocationServiceImplTest {
         )
     }
 
-    private fun signedJwt(jti: String, expiresIn: Duration = Duration.ofHours(1)): String {
+    private fun signedJwt(jti: String, expiresIn: Duration = Duration.ofHours(1), tenantId: Long = 1, membershipId: Long = 10): String {
         val claims = JWTClaimsSet.Builder()
             .jwtID(jti)
+            .claim("tenant_id", tenantId)
+            .claim("membership_id", membershipId)
             .expirationTime(Date.from(Instant.now().plus(expiresIn)))
             .build()
         val jwt = SignedJWT(JWSHeader(JWSAlgorithm.HS256), claims)
@@ -72,12 +76,27 @@ class SubjectTokenRevocationServiceImplTest {
     }
 
     private fun authzRow(id: Long, accessToken: String?): OAuth2AuthorizationEntity =
-        OAuth2AuthorizationEntity(id = id, accessTokenValue = accessToken, principalName = "alice")
+        OAuth2AuthorizationEntity(id = id, registeredClientId = "42", accessTokenValue = accessToken, principalName = "alice")
 
     private val dummyEvent = TokenRevokedEvent(
         tenantId = 0L, tenantCode = null, subjectType = "member",
         subjectUuid = null, revokedCount = 0, reason = "dummy"
     )
+
+    @Test
+    fun `same login name in another tenant never revokes that member or an unrelated machine`() {
+        val machine = authzRow(203L, null).apply { authorizationGrantType = "client_credentials" }
+        `when`(oauth2Repository.listAuthzByPrincipalName("alice")).thenReturn(listOf(
+            authzRow(201L, signedJwt("own")),
+            authzRow(202L, signedJwt("other", tenantId = 2, membershipId = 20)),
+            machine,
+        ))
+        `when`(oauth2Repository.deleteAuthzById(201L)).thenReturn(1)
+
+        assertEquals(1, service.revokeMembershipTokens(tenantId = 1, membershipId = 10, username = "alice"))
+        verify(oauth2Repository, never()).deleteAuthzById(202L)
+        verify(oauth2Repository, never()).deleteAuthzById(203L)
+    }
 
     @Test
     fun `revokeMembershipTokens blacklists active jtis and authz rows then publishes member event`() {

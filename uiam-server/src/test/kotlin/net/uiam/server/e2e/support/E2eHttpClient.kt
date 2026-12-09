@@ -100,6 +100,18 @@ class E2eHttpClient(
         return send(builder.build())
     }
 
+    fun patchJson(
+        path: String,
+        body: Any,
+        bearer: String,
+        headers: Map<String, String> = emptyMap(),
+    ): Resp {
+        val builder = newRequest(path, bearer = bearer, headers = headers)
+            .header("Content-Type", "application/json")
+            .method("PATCH", HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body)))
+        return send(builder.build())
+    }
+
     fun postForm(
         path: String,
         form: Map<String, List<String>>,

@@ -292,6 +292,15 @@ open class IdentitySourceBindingRepository(
         )
     }
 
+    open fun changeExternalId(sourceId: Long, id: Long, externalId: String): Int =
+        dsl.update(table).set(t.EXTERNAL_ID, externalId)
+            .set(t.UPDATED_AT, toLocalDateTime(OffsetDateTime.now()))
+            .where(t.SOURCE_ID.eq(sourceId).and(t.ID.eq(id)).andTenantIdIfScoped(t))
+            .execute()
+
+    open fun deleteBinding(sourceId: Long, id: Long): Int =
+        dsl.deleteFrom(table).where(t.SOURCE_ID.eq(sourceId).and(t.ID.eq(id)).andTenantIdIfScoped(t)).execute()
+
     // ========== private ==========
 
     private fun prepareForInsert(entity: IdentitySourceBindingEntity) {

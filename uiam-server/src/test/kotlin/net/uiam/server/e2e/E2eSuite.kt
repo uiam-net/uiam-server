@@ -19,6 +19,7 @@ import net.uiam.connector.core.api.ConnectorType
 import net.uiam.core.service.security.SecretEncryptionService
 import net.uiam.server.e2e.bootstrap.E2eBootstrap
 import net.uiam.server.e2e.scenarios.BridgeSidecarScenario
+import net.uiam.server.e2e.scenarios.ScimProvisioningScenario
 import net.uiam.server.e2e.scenarios.ErrorContractScenario
 import net.uiam.server.e2e.scenarios.LoginScenario
 import net.uiam.server.e2e.scenarios.M2mRbacScenario
@@ -372,5 +373,12 @@ class E2eSuite {
         @Order(14)
         fun `require approval effect persists on abac policy and acl entry`() =
             bridgeScenario.requireApprovalEffectPersistsOnAbacPolicyAndAclEntry()
+    }
+
+    @Nested
+    inner class S13ScimProvisioning {
+        @Test
+        fun `scim manages only its own provisioned users and groups`() =
+            ScimProvisioningScenario(http, json, boot).provisionsWithinSourceAndDeactivatesUsers()
     }
 }

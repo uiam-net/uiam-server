@@ -80,6 +80,14 @@ open class MembershipRepository(
             .fetchOne(::mapMembership)
     }
 
+    /** SCIM usernames are case-insensitive and soft-deleted memberships still reserve their names. */
+    open fun usernameReserved(tenantId: Long, username: String, exceptId: Long? = null): Boolean =
+        dsl.fetchExists(dsl.selectOne().from(table).where(
+            t.TENANT_ID.eq(tenantId)
+                .and(t.USERNAME.equalIgnoreCase(username))
+                .and(exceptId?.let { t.ID.ne(it) } ?: DSL.noCondition()),
+        ))
+
     open fun findMembershipByUsername(username: String): MembershipEntity? {
         // 跨租户：认证引导阶段租户尚未绑定，需按用户名跨租户查找主成员关系
         return runWithoutTenantFilter {

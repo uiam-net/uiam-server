@@ -20,6 +20,9 @@ enum class BridgeEntityType(val code: String) {
     /** 用户 */
     USER("user"),
 
+    /** SCIM 用户组（区别于组织结构）。 */
+    GROUP("group"),
+
     /** 角色 */
     ROLE("role"),
 

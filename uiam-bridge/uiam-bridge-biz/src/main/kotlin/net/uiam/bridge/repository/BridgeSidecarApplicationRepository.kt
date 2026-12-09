@@ -29,7 +29,7 @@ open class BridgeSidecarApplicationRepository(
     open fun findClientIdById(id: Long): String? {
         return dsl.select(t.CLIENT_ID)
             .from(t)
-            .where(t.ID.eq(id).andTenantIdIfScoped(t))
+            .where(t.ID.eq(id).and(t.STATUS.eq(1)).and(t.DELETED_AT.isNull).andTenantIdIfScoped(t))
             .limit(1)
             .fetchOne(t.CLIENT_ID)
     }

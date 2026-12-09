@@ -11,6 +11,7 @@ import net.uiam.authn.repository.OAuth2Repository
 import net.uiam.authn.service.ISubjectTokenRevocationService
 import net.uiam.authn.service.ITokenBlacklistService
 import net.uiam.core.repository.TenantRepository
+import net.uiam.protocol.oidc.domain.entity.OAuth2AuthorizationEntity
 import java.time.Duration
 
 /**
@@ -62,11 +63,13 @@ open class SubjectTokenRevocationServiceImpl(
             membershipId.toString()
         ).distinct()
 
-        val uniqueRows = linkedMapOf<Any, net.uiam.protocol.oidc.domain.entity.OAuth2AuthorizationEntity>()
+        val uniqueRows = linkedMapOf<Any, OAuth2AuthorizationEntity>()
         principalKeys.forEach { key ->
             oauth2Repository.listAuthzByPrincipalName(key).forEach { row ->
-                val dedupKey: Any = row.id ?: System.identityHashCode(row)
-                uniqueRows.putIfAbsent(dedupKey, row)
+                if (belongsToMembership(row, tenantId, membershipId, membershipUuid)) {
+                    val dedupKey: Any = row.id ?: System.identityHashCode(row)
+                    uniqueRows.putIfAbsent(dedupKey, row)
+                }
             }
         }
 
@@ -89,6 +92,20 @@ open class SubjectTokenRevocationServiceImpl(
         )
         log.info("Revoked tokens for membership: tenantId={}, membershipId={}, rows={}", tenantId, membershipId, revoked)
         return revoked
+    }
+
+    private fun belongsToMembership(row: OAuth2AuthorizationEntity, tenantId: Long, membershipId: Long, membershipUuid: String?): Boolean {
+        if (row.authorizationGrantType == "client_credentials") return false
+        val claims = row.accessTokenValue?.let { runCatching { JWTParser.parse(it).jwtClaimsSet }.getOrNull() }
+        val claimTenant = claims?.getClaim("tenant_id")?.toString()
+        if (claimTenant != null && claimTenant != tenantId.toString()) return false
+        val claimMember = (claims?.getClaim("membership_id") ?: claims?.getClaim("user_id"))?.toString()
+        if (claimMember != null) return claimMember == membershipId.toString()
+        val claimUuid = claims?.getClaim("membership_uuid")?.toString()
+        if (claimUuid != null) return claimUuid == membershipUuid
+        if (row.authorizationGrantType == "authorization_code" && membershipUuid != null && row.principalName == membershipUuid) return true
+        // Legacy rows without member claims can only be attributed to a tenant-owned client.
+        return row.registeredClientId?.toLongOrNull()?.let(applicationRepository::findAppById)?.tenantId == tenantId
     }
 
     @Transactional(rollbackFor = [Exception::class])

@@ -100,6 +100,7 @@ open class IdentitySourceController(
     @PostMapping
     @RequiresPermission(value = ["system:identity_source:create"])
     open fun create(@RequestBody req: IdentitySourceCreateReq): IdentitySourceResp {
+        requireGenericSource(req.type)
         val tenantId = requireTenantId()
         return identitySourceService.create(tenantId, req)
     }
@@ -111,6 +112,7 @@ open class IdentitySourceController(
         @PathVariable("id") id: String,
         @RequestBody req: IdentitySourceUpdateReq,
     ): IdentitySourceResp {
+        requireGenericSource(identitySourceRepository.findByUuid(id)?.type)
         return identitySourceService.update(id, req)
     }
 
@@ -118,8 +120,15 @@ open class IdentitySourceController(
     @DeleteMapping("/{id}")
     @RequiresPermission(value = ["system:identity_source:delete"])
     open fun delete(@PathVariable("id") id: String): Map<String, Any> {
+        requireGenericSource(identitySourceRepository.findByUuid(id)?.type)
         identitySourceService.delete(id)
         return mapOf("deleted" to true)
+    }
+
+    private fun requireGenericSource(type: String?) {
+        if (type.equals(IdentitySourceRepository.SOURCE_TYPE_SCIM, ignoreCase = true)) {
+            throwError(ErrorCodeEnum.VALIDATION_ERROR, "请在租户身份源管理入口 /admv1/identity-sources 管理 SCIM 来源")
+        }
     }
 
     private fun requireTenantId(): Long {

@@ -65,6 +65,10 @@ open class BridgeSourceLifecycleService(
 
     @Transactional
     override fun createSidecarSource(tenantId: Long, req: IdentitySourceCreateReq): IdentitySourceResp {
+        val scim = req.type == IdentitySourceRepository.SOURCE_TYPE_SCIM
+        if (scim && (req.passThroughAuthEnabled || req.writebackEnabled)) {
+            throwError(ErrorCodeEnum.VALIDATION_ERROR, "SCIM 入站来源不支持回源验密或 ERP 回写")
+        }
         // 主权初值固定 erp_master：回写（UIAM → ERP）在主权还在源端时没有意义
         if (req.writebackEnabled) {
             throwError(
@@ -73,10 +77,11 @@ open class BridgeSourceLifecycleService(
             )
         }
 
-        // sidecar 源必须绑定空间（同步落库与透传认证都按空间隔离）
+        // Provisioned identities are scoped to the source's space.
+        val sourceLabel = if (scim) "SCIM" else "ERP Sidecar"
         val spaceUuid = req.spaceUuid?.takeIf { it.isNotBlank() }
-            ?: throwError(ErrorCodeEnum.VALIDATION_ERROR, "space_uuid 不能为空：ERP Sidecar 身份源必须绑定空间")
-        val space = spaceRepository.findSpaceByUuid(spaceUuid)
+            ?: throwError(ErrorCodeEnum.VALIDATION_ERROR, "$sourceLabel 身份源必须填写 space_uuid")
+        val space = spaceRepository.findSpaceByUuid(spaceUuid)?.takeIf { !scim || (it.tenantId == tenantId && it.isEnabled() && !it.isDeleted()) }
             ?: throwError(ErrorCodeEnum.VALIDATION_ERROR, "空间不存在: $spaceUuid")
         val spaceInternalId = space.id ?: throwError(ErrorCodeEnum.VALIDATION_ERROR, "空间内部ID缺失: $spaceUuid")
 
@@ -93,7 +98,7 @@ open class BridgeSourceLifecycleService(
             tenantId = tenantId,
             name = req.name,
             code = req.code,
-            type = SOURCE_TYPE_SIDECAR,
+            type = if (scim) IdentitySourceRepository.SOURCE_TYPE_SCIM else SOURCE_TYPE_SIDECAR,
             status = 1,
             config = req.config,
             syncEnabled = false,
@@ -120,17 +125,19 @@ open class BridgeSourceLifecycleService(
             ?.trim('-')
             ?.takeIf { it.isNotBlank() }
             ?: UUID.randomUUID().toString().take(8)
+        val scim = req.type == IdentitySourceRepository.SOURCE_TYPE_SCIM
+        val sourceLabel = if (scim) "SCIM" else "ERP Sidecar"
         return ApplicationCreateReq(
-            code = "erp-sidecar-$codeSuffix",
-            name = "ERP Sidecar · ${req.name}",
-            description = "ERP Sidecar 身份源「${req.name}」的专用 M2M 应用（隧道/拉取/回写通道）",
+            code = if (scim) "scim-$codeSuffix" else "erp-sidecar-$codeSuffix",
+            name = "$sourceLabel · ${req.name}",
+            description = "$sourceLabel 身份源「${req.name}」的专用 M2M 应用",
             appType = APP_TYPE_SERVICE,
             grantTypes = listOf(GRANT_TYPE_CLIENT_CREDENTIALS),
             logoUrl = null,
             homeUrl = null,
             privacyUrl = null,
             termsUrl = null,
-            tags = listOf(SIDECAR_TAG),
+            tags = listOf(if (scim) IdentitySourceRepository.SOURCE_TYPE_SCIM else SIDECAR_TAG),
             spaceId = spaceInternalId,
             serviceAccountMemberType = SERVICE_ACCOUNT_MEMBER_TYPE,
         )
@@ -179,6 +186,9 @@ open class BridgeSourceLifecycleService(
         val entity = requireSidecarSource(sourceUuid)
         val from = entity.sovereigntyMode
         val target = req.targetMode
+        if (entity.type == IdentitySourceRepository.SOURCE_TYPE_SCIM && req.writebackEnabled == true) {
+            throwError(ErrorCodeEnum.VALIDATION_ERROR, "SCIM 入站来源不支持 ERP 回写")
+        }
 
         // 回写约束：只看切换后的主权模式——结果为 erp_master 时不能带 writeback_enabled = true；
         // erp_master → hybrid 同调用启用回写是合法路径（hybrid 阶段允许回写，spec §4.2）
@@ -227,8 +237,12 @@ open class BridgeSourceLifecycleService(
     @Transactional
     override fun claim(sourceUuid: String, req: BridgeClaimReq): BridgeClaimResp {
         val entity = requireSidecarSource(sourceUuid)
+        val scim = entity.type == IdentitySourceRepository.SOURCE_TYPE_SCIM
         if (entity.sovereigntyMode != SovereigntyMode.HYBRID) {
             throwError(ErrorCodeEnum.SOVEREIGNTY_CLAIM_NOT_ALLOWED, "仅混合主权（hybrid）阶段允许接管实体，当前为 ${entity.sovereigntyMode.code}")
+        }
+        if (scim && req.entityType != null && req.entityType !in setOf(BridgeEntityType.USER, BridgeEntityType.GROUP)) {
+            throwError(ErrorCodeEnum.VALIDATION_ERROR, "SCIM 来源支持接管用户和用户组")
         }
 
         if (req.claimAll) {
@@ -243,7 +257,11 @@ open class BridgeSourceLifecycleService(
         val uuids = req.uuids?.takeIf { it.isNotEmpty() }
             ?: throwError(ErrorCodeEnum.VALIDATION_ERROR, "uuids 不能为空（或改用 claim_all）")
 
-        val internalIds = resolveInternalIds(entity.id!!, entityType, uuids)
+        val internalIds = if (scim) {
+            bindingRepository.findByUuids(entity.id!!, entityType, uuids).mapNotNull { it.internalId }.distinct()
+        } else {
+            resolveInternalIds(entity.id!!, entityType, uuids)
+        }
         val claimed = if (internalIds.isEmpty()) 0 else bindingRepository.setManaged(entity.id!!, entityType, internalIds, false)
         return BridgeClaimResp(entityType = entityType, claimed = claimed)
     }
@@ -258,8 +276,8 @@ open class BridgeSourceLifecycleService(
         BridgeEntityType.USER -> uuids.mapNotNull { membershipService.getByUuid(it)?.internalId }
         BridgeEntityType.ROLE -> uuids.mapNotNull { roleService.getByUuid(it)?.internalId }
         BridgeEntityType.PERMISSION -> uuids.mapNotNull { tenantPermissionService.getTenantPermission(it).internalId }
-        BridgeEntityType.ROLE_ASSIGNMENT ->
-            bindingRepository.findByUuids(sourceId, entityType, uuids).mapNotNull { it.internalId }
+        BridgeEntityType.ROLE_ASSIGNMENT -> bindingRepository.findByUuids(sourceId, entityType, uuids).mapNotNull { it.internalId }
+        BridgeEntityType.GROUP -> emptyList()
     }.distinct()
 
     // ================================ delete ================================
@@ -280,17 +298,20 @@ open class BridgeSourceLifecycleService(
 
     // ================================ private ================================
 
-    /** 加载并校验为 sidecar 源（未知 uuid → 404 identity_source_not_found；非 sidecar → 400）。 */
+    /** Load a source with a dedicated client and serialize SCIM administration with provisioning writes. */
     private fun requireSidecarSource(sourceUuid: String): IdentitySourceEntity {
         val entity = identitySourceRepository.findByUuid(sourceUuid)
             ?: throwError(ErrorCodeEnum.IDENTITY_SOURCE_NOT_FOUND, "身份源不存在: $sourceUuid")
-        if (entity.type != SOURCE_TYPE_SIDECAR) {
-            throwError(ErrorCodeEnum.VALIDATION_ERROR, "该操作仅支持 ERP Sidecar 身份源（当前类型: ${entity.type}）")
+        if (!IdentitySourceRepository.hasBoundProvisioningClient(entity.type)) {
+            throwError(ErrorCodeEnum.VALIDATION_ERROR, "该操作需要绑定专用客户端的身份源（当前类型: ${entity.type}）")
         }
         if (entity.id == null) {
             throwError(ErrorCodeEnum.VALIDATION_ERROR, "身份源内部ID缺失: $sourceUuid")
         }
-        return entity
+        if (entity.type != IdentitySourceRepository.SOURCE_TYPE_SCIM) return entity
+        val tenantId = entity.tenantId ?: throwError(ErrorCodeEnum.TENANT_NOT_FOUND, "身份源缺少租户")
+        return identitySourceRepository.lockForProvisioning(entity.id!!, tenantId)
+            ?: throwError(ErrorCodeEnum.IDENTITY_SOURCE_NOT_FOUND, "身份源不存在: $sourceUuid")
     }
 
     private companion object {

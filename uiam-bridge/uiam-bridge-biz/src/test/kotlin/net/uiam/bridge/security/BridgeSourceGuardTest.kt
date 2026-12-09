@@ -81,6 +81,24 @@ class BridgeSourceGuardTest {
     }
 
     @Test
+    fun `SCIM accepts only its own source type and application`() {
+        givenToken(clientId = "c-scim")
+        val source = boundSource(type = "scim")
+        stubSource(source)
+        `when`(sidecarApplicationRepository.findClientIdById(77L)).thenReturn("c-scim")
+
+        assertSame(source, guard.requireScimSource("src-uuid-1"))
+        assertThrows<ProblemException> { guard.requireBound("src-uuid-1") }
+
+        stubSource(boundSource())
+        assertThrows<ProblemException> { guard.requireScimSource("src-uuid-1") }
+
+        stubSource(source)
+        givenToken(clientId = "c-scim", tenantId = "2")
+        assertThrows<ProblemException> { guard.requireScimSource("src-uuid-1") }
+    }
+
+    @Test
     fun `azp claim is accepted when client_id is absent`() {
         givenToken(clientId = null, azp = "c-sidecar", tenantId = "1")
         stubSource(boundSource())

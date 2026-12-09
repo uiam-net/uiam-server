@@ -43,13 +43,19 @@ open class BridgeSourceGuard(
      * 404 identity_source_not_found（Task 12 E2E 实证：SpaceContextFilter 按 JWT 设置
      * 请求租户后，作用域查找让跨租户负例走错出口）。
      */
-    open fun requireBound(sourceUuid: String): IdentitySourceEntity {
+    open fun requireBound(sourceUuid: String): IdentitySourceEntity =
+        requireBoundClient(sourceUuid, SOURCE_TYPE_SIDECAR)
+
+    open fun requireScimSource(sourceUuid: String): IdentitySourceEntity =
+        requireBoundClient(sourceUuid, IdentitySourceRepository.SOURCE_TYPE_SCIM)
+
+    private fun requireBoundClient(sourceUuid: String, sourceType: String): IdentitySourceEntity {
         val authentication = SecurityContextHolder.getContext().authentication as? JwtAuthenticationToken
             ?: forbidden()
         val source = runWithoutTenantContext { identitySourceRepository.findByUuid(sourceUuid) }
             ?: throwError(ErrorCodeEnum.IDENTITY_SOURCE_NOT_FOUND, "身份源不存在: $sourceUuid")
 
-        if (source.type != SOURCE_TYPE_SIDECAR || source.status != SOURCE_STATUS_ENABLED) forbidden()
+        if (source.type != sourceType || source.status != SOURCE_STATUS_ENABLED) forbidden()
         val applicationId = source.sidecarApplicationId ?: forbidden()
 
         val claims = authentication.token.claims

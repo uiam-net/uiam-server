@@ -1,6 +1,7 @@
 package net.uiam.bridge.controller
 
 import io.swagger.v3.oas.annotations.Operation
+import org.springframework.transaction.annotation.Transactional
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
@@ -102,13 +103,13 @@ open class AdminIdentitySourceController(
         return assembler.toResp(entity)
     }
 
-    @Operation(summary = "创建身份源", description = "type = erp_sidecar 时供给专用 M2M 应用并一次性返回凭据；其余类型走既有创建链路")
+    @Operation(summary = "创建身份源", description = "ERP Sidecar 和 SCIM 来源绑定专用 M2M 应用并一次性返回凭据")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @RequiresPermission(value = ["tenant:identity_source:manage"])
     open fun create(@Valid @RequestBody req: IdentitySourceCreateReq): IdentitySourceResp {
         val tenantId = RequestContext.requireTenantId()
-        return if (req.type == IdentitySourceRepository.SOURCE_TYPE_SIDECAR) {
+        return if (IdentitySourceRepository.hasBoundProvisioningClient(req.type)) {
             lifecycleService.createSidecarSource(tenantId, req)
         } else {
             identitySourceService.create(tenantId, req)
@@ -118,20 +119,32 @@ open class AdminIdentitySourceController(
     @Operation(summary = "更新身份源", description = "erp_sidecar 源支持透传/回写开关（erp_master 下开回写被拒绝）；其余类型走既有更新链路")
     @PutMapping("/{uuid}")
     @RequiresPermission(value = ["tenant:identity_source:manage"])
+    @Transactional
     open fun update(
         @PathVariable("uuid") uuid: String,
         @Valid @RequestBody req: IdentitySourceUpdateReq,
     ): IdentitySourceResp {
-        val entity = identitySourceRepository.findByUuid(uuid)
+        val source = identitySourceRepository.findByUuid(uuid)
             ?: throwError(ErrorCodeEnum.IDENTITY_SOURCE_NOT_FOUND, "身份源不存在: $uuid")
-        if (entity.type != IdentitySourceRepository.SOURCE_TYPE_SIDECAR) {
+        if (!IdentitySourceRepository.hasBoundProvisioningClient(source.type)) {
             return identitySourceService.update(uuid, req)
         }
+        val entity = if (source.type == IdentitySourceRepository.SOURCE_TYPE_SCIM) {
+            val sourceId = source.id ?: throwError(ErrorCodeEnum.VALIDATION_ERROR, "身份源内部ID缺失: $uuid")
+            val tenantId = RequestContext.requireTenantId()
+            identitySourceRepository.lockForProvisioning(sourceId, tenantId)
+                ?: throwError(ErrorCodeEnum.IDENTITY_SOURCE_NOT_FOUND, "身份源不存在: $uuid")
+        } else source
         return updateSidecarSource(entity, req)
     }
 
     /** sidecar 源更新：共享字段全量走仓储 update，桥接开关走定点 updateBridgeFlags。 */
     private fun updateSidecarSource(entity: IdentitySourceEntity, req: IdentitySourceUpdateReq): IdentitySourceResp {
+        if (entity.type == IdentitySourceRepository.SOURCE_TYPE_SCIM &&
+            (req.passThroughAuthEnabled == true || req.writebackEnabled == true)
+        ) {
+            throwError(ErrorCodeEnum.VALIDATION_ERROR, "SCIM 入站来源不支持回源验密或 ERP 回写")
+        }
         val sourceId = entity.id
             ?: throwError(ErrorCodeEnum.VALIDATION_ERROR, "身份源内部ID缺失: ${entity.uuid}")
         if (req.writebackEnabled == true && entity.sovereigntyMode == SovereigntyMode.ERP_MASTER) {
@@ -150,21 +163,21 @@ open class AdminIdentitySourceController(
         return assembler.toResp(identitySourceRepository.findById(sourceId) ?: entity)
     }
 
-    @Operation(summary = "删除身份源", description = "erp_sidecar 源有同步绑定时拒绝；否则停用绑定的 M2M 应用并软删")
+    @Operation(summary = "删除身份源", description = "有同步绑定的 ERP Sidecar 或 SCIM 来源不能删除；删除时停用专用 M2M 应用")
     @DeleteMapping("/{uuid}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @RequiresPermission(value = ["tenant:identity_source:manage"])
     open fun delete(@PathVariable("uuid") uuid: String) {
         val entity = identitySourceRepository.findByUuid(uuid)
             ?: throwError(ErrorCodeEnum.IDENTITY_SOURCE_NOT_FOUND, "身份源不存在: $uuid")
-        if (entity.type == IdentitySourceRepository.SOURCE_TYPE_SIDECAR) {
+        if (IdentitySourceRepository.hasBoundProvisioningClient(entity.type)) {
             lifecycleService.deleteSource(uuid)
         } else {
             identitySourceService.delete(uuid)
         }
     }
 
-    @Operation(summary = "轮换 Sidecar 密钥", description = "双密钥重叠轮换，新明文仅本次返回")
+    @Operation(summary = "轮换来源接入密钥", description = "双密钥重叠轮换，新明文仅本次返回")
     @PostMapping("/{uuid}/rotate-secret")
     @RequiresPermission(value = ["tenant:identity_source:rotate_secret"])
     open fun rotateSecret(@PathVariable("uuid") uuid: String): IdentitySourceRotateSecretResp {
