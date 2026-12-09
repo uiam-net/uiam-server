@@ -1,0 +1,18 @@
+{
+  "role_id" : "roleId",
+  "role_code" : "roleCode",
+  "role_name" : "roleName",
+  "added" : [ {
+    "code" : "code",
+    "name" : "name"
+  } ],
+  "removed" : [ {
+    "code" : "code",
+    "name" : "name"
+  } ],
+  "holder_count" : 1,
+  "impact_summary" : "impactSummary",
+  "risk_items" : [ "riskItems" ],
+  "disclaimer" : "disclaimer",
+  "status" : "status"
+}

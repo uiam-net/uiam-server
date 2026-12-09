@@ -1,0 +1,231 @@
+databaseChangeLog:
+  - changeSet:
+      id: data-feature-permissions-init-mysql
+      author: uiam
+      comment: 初始化新功能权限（外部成员/职位账号/安全类/集成类/租户配额/邀请/系统配置）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              -- 外部成员（space）
+              (300040, '0196a5a1-0001-7000-8000-000000000001', 0, NULL, 'tenant:external_member:list',   '查看外部成员',   '查看外部成员列表',     'external_member', 'list', NULL, NULL,   'menu',   'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300041, '0196a5a1-0001-7000-8000-000000000002', 0, NULL, 'tenant:external_member:create', '创建外部成员',   '创建外包/外部人员',    'external_member', 'create', '/sysv1/spaces/{id}/external-members', 'POST', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300042, '0196a5a1-0001-7000-8000-000000000003', 0, NULL, 'tenant:external_member:delete', '禁用外部成员',   '禁用外包人员成员资格', 'external_member', 'delete', '/sysv1/spaces/{id}/external-members/{id}', 'DELETE', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 职位账号（space）
+              (300043, '0196a5a1-0001-7000-8000-000000000004', 0, NULL, 'tenant:position_account:list',     '查看职位账号', '查看职位账号列表',     'position_account', 'list', NULL, NULL,     'menu', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300044, '0196a5a1-0001-7000-8000-000000000005', 0, NULL, 'tenant:position_account:create',   '创建职位账号', '创建职位共享账号',     'position_account', 'create', '/sysv1/spaces/{id}/position-accounts', 'POST',   'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300045, '0196a5a1-0001-7000-8000-000000000006', 0, NULL, 'tenant:position_account:transfer', '转移职位账号', '转移职位账号持有人',   'position_account', 'transfer', '/sysv1/spaces/{id}/position-accounts/{id}/transfer', 'POST', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 安全告警（space）
+              (300046, '0196a5a1-0001-7000-8000-000000000007', 0, NULL, 'tenant:security_alert:list',  '查看安全告警', '查看安全告警列表', 'security_alert', 'list', NULL, NULL,   'menu', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300047, '0196a5a1-0001-7000-8000-000000000008', 0, NULL, 'tenant:security_alert:view',  '查看告警详情', '查看安全告警详情', 'security_alert', 'view', '/admv1/security-alerts/{id}', 'GET',   'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300048, '0196a5a1-0001-7000-8000-000000000009', 0, NULL, 'tenant:security_alert:handle', '处置安全告警', '处置/标记安全告警', 'security_alert', 'handle', '/admv1/security-alerts/{id}/handle', 'POST', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 敏感词（space）
+              (300049, '0196a5a1-0001-7000-8000-00000000000a', 0, NULL, 'tenant:sensitive_word:list',   '查看敏感词', '查看敏感词列表',   'sensitive_word', 'list', NULL, NULL,   'menu',   'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300050, '0196a5a1-0001-7000-8000-00000000000b', 0, NULL, 'tenant:sensitive_word:view',   '查看敏感词详情', '查看敏感词详情',   'sensitive_word', 'view', '/admv1/sensitive-words/{id}', 'GET',   'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300051, '0196a5a1-0001-7000-8000-00000000000c', 0, NULL, 'tenant:sensitive_word:create', '创建敏感词', '新增敏感词',       'sensitive_word', 'create', '/admv1/sensitive-words', 'POST', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300052, '0196a5a1-0001-7000-8000-00000000000d', 0, NULL, 'tenant:sensitive_word:update', '更新敏感词', '更新敏感词',       'sensitive_word', 'update', '/admv1/sensitive-words/{id}', 'PUT', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300053, '0196a5a1-0001-7000-8000-00000000000e', 0, NULL, 'tenant:sensitive_word:delete', '删除敏感词', '删除敏感词',       'sensitive_word', 'delete', '/admv1/sensitive-words/{id}', 'DELETE', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300054, '0196a5a1-0001-7000-8000-00000000000f', 0, NULL, 'tenant:sensitive_word:check',  '敏感词审查', '内容敏感词检测',   'sensitive_word', 'check', '/admv1/sensitive-words/check', 'POST',  'button', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- IP 规则（space）
+              (300055, '0196a5a1-0001-7000-8000-000000000010', 0, NULL, 'tenant:ip_rule:list',   '查看IP规则', '查看IP访问规则列表', 'ip_rule', 'list', NULL, NULL,   'menu',   'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300056, '0196a5a1-0001-7000-8000-000000000011', 0, NULL, 'tenant:ip_rule:view',   '查看IP规则详情', '查看IP规则详情', 'ip_rule', 'view', '/admv1/ip-rules/{id}', 'GET',   'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300057, '0196a5a1-0001-7000-8000-000000000012', 0, NULL, 'tenant:ip_rule:create', '创建IP规则', '新增IP访问规则', 'ip_rule', 'create', '/admv1/ip-rules', 'POST', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300058, '0196a5a1-0001-7000-8000-000000000013', 0, NULL, 'tenant:ip_rule:update', '更新IP规则', '更新IP访问规则', 'ip_rule', 'update', '/admv1/ip-rules/{id}', 'PUT', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300059, '0196a5a1-0001-7000-8000-000000000014', 0, NULL, 'tenant:ip_rule:delete', '删除IP规则', '删除IP访问规则', 'ip_rule', 'delete', '/admv1/ip-rules/{id}', 'DELETE', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300060, '0196a5a1-0001-7000-8000-000000000015', 0, NULL, 'tenant:ip_rule:check',  'IP访问判定', '检测IP访问权限', 'ip_rule', 'check', '/admv1/ip-rules/check', 'GET',  'button', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 设备策略（space）
+              (300061, '0196a5a1-0001-7000-8000-000000000016', 0, NULL, 'tenant:device_policy:list',    '查看设备策略', '查看设备策略列表',     'device_policy', 'list', NULL, NULL,    'menu',   'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300062, '0196a5a1-0001-7000-8000-000000000017', 0, NULL, 'tenant:device_policy:view',    '查看设备策略详情', '查看设备策略详情', 'device_policy', 'view', '/admv1/device-policies', 'GET',    'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300063, '0196a5a1-0001-7000-8000-000000000018', 0, NULL, 'tenant:device_policy:update',  '更新设备策略', '更新设备类型策略',     'device_policy', 'update', NULL, NULL,  'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300064, '0196a5a1-0001-7000-8000-000000000019', 0, NULL, 'tenant:device_policy:revoke',  '吊销用户设备', '吊销用户的设备凭证',   'device_policy', 'revoke', '/admv1/device-policies/users/{id}/devices/{id}', 'DELETE',  'button', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300065, '0196a5a1-0001-7000-8000-00000000001a', 0, NULL, 'tenant:device_policy:cleanup', '清理空闲设备', '清理空闲设备记录',     'device_policy', 'cleanup', '/admv1/device-policies/cleanup-idle', 'POST', 'button', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- Webhook（space）
+              (300066, '0196a5a1-0001-7000-8000-00000000001b', 0, NULL, 'tenant:webhook:list',   '查看Webhook', '查看Webhook列表', 'webhook', 'list', NULL, NULL,   'menu',   'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300067, '0196a5a1-0001-7000-8000-00000000001c', 0, NULL, 'tenant:webhook:view',   '查看Webhook详情', '查看Webhook详情', 'webhook', 'view', '/admv1/webhooks/{id}', 'GET',   'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300068, '0196a5a1-0001-7000-8000-00000000001d', 0, NULL, 'tenant:webhook:create', '创建Webhook', '新增Webhook',     'webhook', 'create', '/admv1/webhooks', 'POST', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300069, '0196a5a1-0001-7000-8000-00000000001e', 0, NULL, 'tenant:webhook:update', '更新Webhook', '更新Webhook配置', 'webhook', 'update', '/admv1/webhooks/{id}', 'PUT', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300070, '0196a5a1-0001-7000-8000-00000000001f', 0, NULL, 'tenant:webhook:delete', '删除Webhook', '删除Webhook',     'webhook', 'delete', '/admv1/webhooks/{id}', 'DELETE', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300071, '0196a5a1-0001-7000-8000-000000000020', 0, NULL, 'tenant:webhook:toggle', '启停Webhook', '启用/停用Webhook', 'webhook', 'toggle', '/admv1/webhooks/{id}/toggle', 'POST', 'button', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300072, '0196a5a1-0001-7000-8000-000000000021', 0, NULL, 'tenant:webhook:test',   '测试Webhook', '手动触发Webhook', 'webhook', 'test', '/admv1/webhooks/test', 'POST',   'button', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 通知模板（space）
+              (300073, '0196a5a1-0001-7000-8000-000000000022', 0, NULL, 'tenant:notify_template:list',   '查看通知模板', '查看通知模板列表（含短信/邮件/站内信）', 'notify_template', 'list', NULL, NULL,   'menu', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300074, '0196a5a1-0001-7000-8000-000000000023', 0, NULL, 'tenant:notify_template:view',   '查看通知模板详情', '查看通知模板详情', 'notify_template', 'view', '/admv1/notify-templates/{id}', 'GET',   'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300075, '0196a5a1-0001-7000-8000-000000000024', 0, NULL, 'tenant:notify_template:create', '创建通知模板', '新增通知模板',     'notify_template', 'create', '/admv1/notify-templates', 'POST', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300076, '0196a5a1-0001-7000-8000-000000000025', 0, NULL, 'tenant:notify_template:update', '更新通知模板', '更新通知模板',     'notify_template', 'update', '/admv1/notify-templates/{id}', 'PUT', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300077, '0196a5a1-0001-7000-8000-000000000026', 0, NULL, 'tenant:notify_template:delete', '删除通知模板', '删除通知模板',     'notify_template', 'delete', '/admv1/notify-templates/{id}', 'DELETE', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300078, '0196a5a1-0001-7000-8000-000000000027', 0, NULL, 'tenant:notify_template:render', '渲染通知模板', '预览渲染通知模板', 'notify_template', 'render', '/admv1/notify-templates/render', 'POST', 'button','space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 公告（space）
+              (300079, '0196a5a1-0001-7000-8000-000000000028', 0, NULL, 'tenant:announcement:list',    '查看公告', '查看公告列表',     'announcement', 'list', NULL, NULL,    'menu',   'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300080, '0196a5a1-0001-7000-8000-000000000029', 0, NULL, 'tenant:announcement:view',    '查看公告详情', '查看公告详情',   'announcement', 'view', '/admv1/announcements/{id}', 'GET',    'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300081, '0196a5a1-0001-7000-8000-00000000002a', 0, NULL, 'tenant:announcement:create',  '创建公告', '创建公告草稿',     'announcement', 'create', '/admv1/announcements', 'POST',  'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300082, '0196a5a1-0001-7000-8000-00000000002b', 0, NULL, 'tenant:announcement:update',  '更新公告', '更新公告草稿',     'announcement', 'update', '/admv1/announcements/{id}', 'PUT',  'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300083, '0196a5a1-0001-7000-8000-00000000002c', 0, NULL, 'tenant:announcement:publish',  '发布公告', '发布/撤回公告',    'announcement', 'publish', '/admv1/announcements/{id}/publish', 'POST', 'button', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300084, '0196a5a1-0001-7000-8000-00000000002d', 0, NULL, 'tenant:announcement:withdraw', '撤回公告', '撤回已发布公告',   'announcement', 'withdraw', '/admv1/announcements/{id}/withdraw', 'POST','button', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300085, '0196a5a1-0001-7000-8000-00000000002e', 0, NULL, 'tenant:announcement:pin',      '置顶公告', '置顶/取消置顶公告','announcement', 'pin', '/admv1/announcements/{id}/pin', 'POST',     'button', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300086, '0196a5a1-0001-7000-8000-00000000002f', 0, NULL, 'tenant:announcement:delete',   '删除公告', '删除公告',         'announcement', 'delete', '/admv1/announcements/{id}', 'DELETE',  'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 租户配额（tenant）
+              (300087, '0196a5a1-0001-7000-8000-000000000030', 0, NULL, 'tenant:quota:list',   '查看租户配额', '查看租户配额使用', 'quota', 'list', NULL, NULL,   'menu', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300088, '0196a5a1-0001-7000-8000-000000000031', 0, NULL, 'tenant:quota:view',   '查看配额详情', '查看租户配额详情', 'quota', 'view', '/admv1/quota/usage', 'GET',   'api',  'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300089, '0196a5a1-0001-7000-8000-000000000032', 0, NULL, 'tenant:quota:update', '更新租户配额', '调整租户配额上限', 'quota', 'update', '/sysv1/tenants/{id}/quota', 'PUT', 'api',  'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 租户邀请（tenant）
+              (300090, '0196a5a1-0001-7000-8000-000000000033', 0, NULL, 'tenant:invitation:list',   '查看邀请', '查看租户邀请列表', 'invitation', 'list', NULL, NULL,   'menu',   'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300091, '0196a5a1-0001-7000-8000-000000000034', 0, NULL, 'tenant:invitation:create', '创建邀请', '创建租户邀请链接', 'invitation', 'create', '/admv1/invitations', 'POST', 'api',    'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300092, '0196a5a1-0001-7000-8000-000000000035', 0, NULL, 'tenant:invitation:delete', '禁用邀请', '禁用邀请链接',     'invitation', 'delete', '/admv1/invitations/{id}', 'DELETE', 'api',    'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 系统配置项（system）
+              (100015, '0196a5a1-0001-7000-8000-000000000036', 0, NULL, 'system:config:list',   '查看系统配置', '查看系统配置项列表', 'system_config', 'list', NULL, NULL,   'menu', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100016, '0196a5a1-0001-7000-8000-000000000037', 0, NULL, 'system:config:view',   '查看配置详情', '查看系统配置项详情', 'system_config', 'view', '/admv1/configs/{id}', 'GET',   'api',  'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100017, '0196a5a1-0001-7000-8000-000000000038', 0, NULL, 'system:config:create', '创建系统配置', '新增系统配置项',     'system_config', 'create', '/admv1/configs', 'POST', 'api',  'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100019, '0196a5a1-0001-7000-8000-00000000003a', 0, NULL, 'system:config:delete', '删除系统配置', '删除系统配置项',     'system_config', 'delete', '/admv1/configs/{id}', 'DELETE', 'api',  'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: data-feature-permissions-init-pg
+      author: uiam
+      comment: 初始化新功能权限（外部成员/职位账号/安全类/集成类/租户配额/邀请/系统配置）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              -- 外部成员（space）
+              (300040, '0196a5a1-0001-7000-8000-000000000001', 0, NULL, 'tenant:external_member:list',   '查看外部成员',   '查看外部成员列表',     'external_member', 'list', NULL, NULL,   'menu',   'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300041, '0196a5a1-0001-7000-8000-000000000002', 0, NULL, 'tenant:external_member:create', '创建外部成员',   '创建外包/外部人员',    'external_member', 'create', '/sysv1/spaces/{id}/external-members', 'POST', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300042, '0196a5a1-0001-7000-8000-000000000003', 0, NULL, 'tenant:external_member:delete', '禁用外部成员',   '禁用外包人员成员资格', 'external_member', 'delete', '/sysv1/spaces/{id}/external-members/{id}', 'DELETE', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 职位账号（space）
+              (300043, '0196a5a1-0001-7000-8000-000000000004', 0, NULL, 'tenant:position_account:list',     '查看职位账号', '查看职位账号列表',     'position_account', 'list', NULL, NULL,     'menu', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300044, '0196a5a1-0001-7000-8000-000000000005', 0, NULL, 'tenant:position_account:create',   '创建职位账号', '创建职位共享账号',     'position_account', 'create', '/sysv1/spaces/{id}/position-accounts', 'POST',   'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300045, '0196a5a1-0001-7000-8000-000000000006', 0, NULL, 'tenant:position_account:transfer', '转移职位账号', '转移职位账号持有人',   'position_account', 'transfer', '/sysv1/spaces/{id}/position-accounts/{id}/transfer', 'POST', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 安全告警（space）
+              (300046, '0196a5a1-0001-7000-8000-000000000007', 0, NULL, 'tenant:security_alert:list',  '查看安全告警', '查看安全告警列表', 'security_alert', 'list', NULL, NULL,   'menu', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300047, '0196a5a1-0001-7000-8000-000000000008', 0, NULL, 'tenant:security_alert:view',  '查看告警详情', '查看安全告警详情', 'security_alert', 'view', '/admv1/security-alerts/{id}', 'GET',   'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300048, '0196a5a1-0001-7000-8000-000000000009', 0, NULL, 'tenant:security_alert:handle', '处置安全告警', '处置/标记安全告警', 'security_alert', 'handle', '/admv1/security-alerts/{id}/handle', 'POST', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 敏感词（space）
+              (300049, '0196a5a1-0001-7000-8000-00000000000a', 0, NULL, 'tenant:sensitive_word:list',   '查看敏感词', '查看敏感词列表',   'sensitive_word', 'list', NULL, NULL,   'menu',   'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300050, '0196a5a1-0001-7000-8000-00000000000b', 0, NULL, 'tenant:sensitive_word:view',   '查看敏感词详情', '查看敏感词详情',   'sensitive_word', 'view', '/admv1/sensitive-words/{id}', 'GET',   'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300051, '0196a5a1-0001-7000-8000-00000000000c', 0, NULL, 'tenant:sensitive_word:create', '创建敏感词', '新增敏感词',       'sensitive_word', 'create', '/admv1/sensitive-words', 'POST', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300052, '0196a5a1-0001-7000-8000-00000000000d', 0, NULL, 'tenant:sensitive_word:update', '更新敏感词', '更新敏感词',       'sensitive_word', 'update', '/admv1/sensitive-words/{id}', 'PUT', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300053, '0196a5a1-0001-7000-8000-00000000000e', 0, NULL, 'tenant:sensitive_word:delete', '删除敏感词', '删除敏感词',       'sensitive_word', 'delete', '/admv1/sensitive-words/{id}', 'DELETE', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300054, '0196a5a1-0001-7000-8000-00000000000f', 0, NULL, 'tenant:sensitive_word:check',  '敏感词审查', '内容敏感词检测',   'sensitive_word', 'check', '/admv1/sensitive-words/check', 'POST',  'button', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- IP 规则（space）
+              (300055, '0196a5a1-0001-7000-8000-000000000010', 0, NULL, 'tenant:ip_rule:list',   '查看IP规则', '查看IP访问规则列表', 'ip_rule', 'list', NULL, NULL,   'menu',   'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300056, '0196a5a1-0001-7000-8000-000000000011', 0, NULL, 'tenant:ip_rule:view',   '查看IP规则详情', '查看IP规则详情', 'ip_rule', 'view', '/admv1/ip-rules/{id}', 'GET',   'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300057, '0196a5a1-0001-7000-8000-000000000012', 0, NULL, 'tenant:ip_rule:create', '创建IP规则', '新增IP访问规则', 'ip_rule', 'create', '/admv1/ip-rules', 'POST', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300058, '0196a5a1-0001-7000-8000-000000000013', 0, NULL, 'tenant:ip_rule:update', '更新IP规则', '更新IP访问规则', 'ip_rule', 'update', '/admv1/ip-rules/{id}', 'PUT', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300059, '0196a5a1-0001-7000-8000-000000000014', 0, NULL, 'tenant:ip_rule:delete', '删除IP规则', '删除IP访问规则', 'ip_rule', 'delete', '/admv1/ip-rules/{id}', 'DELETE', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300060, '0196a5a1-0001-7000-8000-000000000015', 0, NULL, 'tenant:ip_rule:check',  'IP访问判定', '检测IP访问权限', 'ip_rule', 'check', '/admv1/ip-rules/check', 'GET',  'button', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 设备策略（space）
+              (300061, '0196a5a1-0001-7000-8000-000000000016', 0, NULL, 'tenant:device_policy:list',    '查看设备策略', '查看设备策略列表',     'device_policy', 'list', NULL, NULL,    'menu',   'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300062, '0196a5a1-0001-7000-8000-000000000017', 0, NULL, 'tenant:device_policy:view',    '查看设备策略详情', '查看设备策略详情', 'device_policy', 'view', '/admv1/device-policies', 'GET',    'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300063, '0196a5a1-0001-7000-8000-000000000018', 0, NULL, 'tenant:device_policy:update',  '更新设备策略', '更新设备类型策略',     'device_policy', 'update', NULL, NULL,  'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300064, '0196a5a1-0001-7000-8000-000000000019', 0, NULL, 'tenant:device_policy:revoke',  '吊销用户设备', '吊销用户的设备凭证',   'device_policy', 'revoke', '/admv1/device-policies/users/{id}/devices/{id}', 'DELETE',  'button', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300065, '0196a5a1-0001-7000-8000-00000000001a', 0, NULL, 'tenant:device_policy:cleanup', '清理空闲设备', '清理空闲设备记录',     'device_policy', 'cleanup', '/admv1/device-policies/cleanup-idle', 'POST', 'button', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- Webhook（space）
+              (300066, '0196a5a1-0001-7000-8000-00000000001b', 0, NULL, 'tenant:webhook:list',   '查看Webhook', '查看Webhook列表', 'webhook', 'list', NULL, NULL,   'menu',   'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300067, '0196a5a1-0001-7000-8000-00000000001c', 0, NULL, 'tenant:webhook:view',   '查看Webhook详情', '查看Webhook详情', 'webhook', 'view', '/admv1/webhooks/{id}', 'GET',   'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300068, '0196a5a1-0001-7000-8000-00000000001d', 0, NULL, 'tenant:webhook:create', '创建Webhook', '新增Webhook',     'webhook', 'create', '/admv1/webhooks', 'POST', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300069, '0196a5a1-0001-7000-8000-00000000001e', 0, NULL, 'tenant:webhook:update', '更新Webhook', '更新Webhook配置', 'webhook', 'update', '/admv1/webhooks/{id}', 'PUT', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300070, '0196a5a1-0001-7000-8000-00000000001f', 0, NULL, 'tenant:webhook:delete', '删除Webhook', '删除Webhook',     'webhook', 'delete', '/admv1/webhooks/{id}', 'DELETE', 'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300071, '0196a5a1-0001-7000-8000-000000000020', 0, NULL, 'tenant:webhook:toggle', '启停Webhook', '启用/停用Webhook', 'webhook', 'toggle', '/admv1/webhooks/{id}/toggle', 'POST', 'button', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300072, '0196a5a1-0001-7000-8000-000000000021', 0, NULL, 'tenant:webhook:test',   '测试Webhook', '手动触发Webhook', 'webhook', 'test', '/admv1/webhooks/test', 'POST',   'button', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 通知模板（space）
+              (300073, '0196a5a1-0001-7000-8000-000000000022', 0, NULL, 'tenant:notify_template:list',   '查看通知模板', '查看通知模板列表（含短信/邮件/站内信）', 'notify_template', 'list', NULL, NULL,   'menu', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300074, '0196a5a1-0001-7000-8000-000000000023', 0, NULL, 'tenant:notify_template:view',   '查看通知模板详情', '查看通知模板详情', 'notify_template', 'view', '/admv1/notify-templates/{id}', 'GET',   'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300075, '0196a5a1-0001-7000-8000-000000000024', 0, NULL, 'tenant:notify_template:create', '创建通知模板', '新增通知模板',     'notify_template', 'create', '/admv1/notify-templates', 'POST', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300076, '0196a5a1-0001-7000-8000-000000000025', 0, NULL, 'tenant:notify_template:update', '更新通知模板', '更新通知模板',     'notify_template', 'update', '/admv1/notify-templates/{id}', 'PUT', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300077, '0196a5a1-0001-7000-8000-000000000026', 0, NULL, 'tenant:notify_template:delete', '删除通知模板', '删除通知模板',     'notify_template', 'delete', '/admv1/notify-templates/{id}', 'DELETE', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300078, '0196a5a1-0001-7000-8000-000000000027', 0, NULL, 'tenant:notify_template:render', '渲染通知模板', '预览渲染通知模板', 'notify_template', 'render', '/admv1/notify-templates/render', 'POST', 'button','space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 公告（space）
+              (300079, '0196a5a1-0001-7000-8000-000000000028', 0, NULL, 'tenant:announcement:list',    '查看公告', '查看公告列表',     'announcement', 'list', NULL, NULL,    'menu',   'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300080, '0196a5a1-0001-7000-8000-000000000029', 0, NULL, 'tenant:announcement:view',    '查看公告详情', '查看公告详情',   'announcement', 'view', '/admv1/announcements/{id}', 'GET',    'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300081, '0196a5a1-0001-7000-8000-00000000002a', 0, NULL, 'tenant:announcement:create',  '创建公告', '创建公告草稿',     'announcement', 'create', '/admv1/announcements', 'POST',  'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300082, '0196a5a1-0001-7000-8000-00000000002b', 0, NULL, 'tenant:announcement:update',  '更新公告', '更新公告草稿',     'announcement', 'update', '/admv1/announcements/{id}', 'PUT',  'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300083, '0196a5a1-0001-7000-8000-00000000002c', 0, NULL, 'tenant:announcement:publish',  '发布公告', '发布/撤回公告',    'announcement', 'publish', '/admv1/announcements/{id}/publish', 'POST', 'button', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300084, '0196a5a1-0001-7000-8000-00000000002d', 0, NULL, 'tenant:announcement:withdraw', '撤回公告', '撤回已发布公告',   'announcement', 'withdraw', '/admv1/announcements/{id}/withdraw', 'POST','button', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300085, '0196a5a1-0001-7000-8000-00000000002e', 0, NULL, 'tenant:announcement:pin',      '置顶公告', '置顶/取消置顶公告','announcement', 'pin', '/admv1/announcements/{id}/pin', 'POST',     'button', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300086, '0196a5a1-0001-7000-8000-00000000002f', 0, NULL, 'tenant:announcement:delete',   '删除公告', '删除公告',         'announcement', 'delete', '/admv1/announcements/{id}', 'DELETE',  'api',    'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 租户配额（tenant）
+              (300087, '0196a5a1-0001-7000-8000-000000000030', 0, NULL, 'tenant:quota:list',   '查看租户配额', '查看租户配额使用', 'quota', 'list', NULL, NULL,   'menu', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300088, '0196a5a1-0001-7000-8000-000000000031', 0, NULL, 'tenant:quota:view',   '查看配额详情', '查看租户配额详情', 'quota', 'view', '/admv1/quota/usage', 'GET',   'api',  'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300089, '0196a5a1-0001-7000-8000-000000000032', 0, NULL, 'tenant:quota:update', '更新租户配额', '调整租户配额上限', 'quota', 'update', '/sysv1/tenants/{id}/quota', 'PUT', 'api',  'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 租户邀请（tenant）
+              (300090, '0196a5a1-0001-7000-8000-000000000033', 0, NULL, 'tenant:invitation:list',   '查看邀请', '查看租户邀请列表', 'invitation', 'list', NULL, NULL,   'menu',   'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300091, '0196a5a1-0001-7000-8000-000000000034', 0, NULL, 'tenant:invitation:create', '创建邀请', '创建租户邀请链接', 'invitation', 'create', '/admv1/invitations', 'POST', 'api',    'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300092, '0196a5a1-0001-7000-8000-000000000035', 0, NULL, 'tenant:invitation:delete', '禁用邀请', '禁用邀请链接',     'invitation', 'delete', '/admv1/invitations/{id}', 'DELETE', 'api',    'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 系统配置项（system）
+              (100015, '0196a5a1-0001-7000-8000-000000000036', 0, NULL, 'system:config:list',   '查看系统配置', '查看系统配置项列表', 'system_config', 'list', NULL, NULL,   'menu', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100016, '0196a5a1-0001-7000-8000-000000000037', 0, NULL, 'system:config:view',   '查看配置详情', '查看系统配置项详情', 'system_config', 'view', '/admv1/configs/{id}', 'GET',   'api',  'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100017, '0196a5a1-0001-7000-8000-000000000038', 0, NULL, 'system:config:create', '创建系统配置', '新增系统配置项',     'system_config', 'create', '/admv1/configs', 'POST', 'api',  'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100019, '0196a5a1-0001-7000-8000-00000000003a', 0, NULL, 'system:config:delete', '删除系统配置', '删除系统配置项',     'system_config', 'delete', '/admv1/configs/{id}', 'DELETE', 'api',  'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;
+
+  - changeSet:
+      id: data-feature-permissions-p16-init-mysql
+      author: uiam
+      comment: 初始化成员风险画像权限（employee-risk-profiling P16）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              (300093, '0196a5a1-0001-7000-8000-00000000003b', 0, NULL, 'tenant:risk_profile:list',   '查看风险画像', '查看成员风险画像列表', 'risk_profile', 'list', NULL, NULL,   'menu', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300094, '0196a5a1-0001-7000-8000-00000000003c', 0, NULL, 'tenant:risk_profile:view',   '查看画像详情', '查看画像详情/标签/AI 解释', 'risk_profile', 'view', '/admv1/risk-profiles/{id}', 'GET',   'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300095, '0196a5a1-0001-7000-8000-00000000003d', 0, NULL, 'tenant:risk_profile:manage', '管理风险画像', '离职信号登记/撤销与画像重算', 'risk_profile', 'manage', '/admv1/risk-profiles/{id}/recalculate', 'POST', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: data-feature-permissions-p16-init-pg
+      author: uiam
+      comment: 初始化成员风险画像权限（employee-risk-profiling P16）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              (300093, '0196a5a1-0001-7000-8000-00000000003b', 0, NULL, 'tenant:risk_profile:list',   '查看风险画像', '查看成员风险画像列表', 'risk_profile', 'list', NULL, NULL,   'menu', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300094, '0196a5a1-0001-7000-8000-00000000003c', 0, NULL, 'tenant:risk_profile:view',   '查看画像详情', '查看画像详情/标签/AI 解释', 'risk_profile', 'view', '/admv1/risk-profiles/{id}', 'GET',   'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300095, '0196a5a1-0001-7000-8000-00000000003d', 0, NULL, 'tenant:risk_profile:manage', '管理风险画像', '离职信号登记/撤销与画像重算', 'risk_profile', 'manage', '/admv1/risk-profiles/{id}/recalculate', 'POST', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;
+
+  - changeSet:
+      id: data-feature-permissions-multimodel-init-mysql
+      author: uiam
+      comment: 初始化多模型权限系统权限（multi-model authz / RBAC2 SoD）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              (300096, '0196a5a1-0001-7000-8000-00000000003e', 0, NULL, 'tenant:permission:manage', '管理授权策略', '管理 ABAC 策略/ACL 条目/角色互斥/空间授权模型', 'permission', 'manage', NULL, NULL, 'api', 'permission', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300097, '0196a5a1-0001-7000-8000-00000000003f', 0, NULL, 'system:permission:manage', '系统管理授权策略', '系统级授权策略管理', 'permission', 'manage', NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300098, '0196a5a1-0001-7000-8000-000000000040', 0, NULL, 'space:update', '更新空间配置', '更新空间配置（含授权模型绑定）', 'space', 'update', NULL, NULL, 'api', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: data-feature-permissions-multimodel-init-pg
+      author: uiam
+      comment: 初始化多模型权限系统权限（multi-model authz / RBAC2 SoD）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              (300096, '0196a5a1-0001-7000-8000-00000000003e', 0, NULL, 'tenant:permission:manage', '管理授权策略', '管理 ABAC 策略/ACL 条目/角色互斥/空间授权模型', 'permission', 'manage', NULL, NULL, 'api', 'permission', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300097, '0196a5a1-0001-7000-8000-00000000003f', 0, NULL, 'system:permission:manage', '系统管理授权策略', '系统级授权策略管理', 'permission', 'manage', NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300098, '0196a5a1-0001-7000-8000-000000000040', 0, NULL, 'space:update', '更新空间配置', '更新空间配置（含授权模型绑定）', 'space', 'update', NULL, NULL, 'api', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;

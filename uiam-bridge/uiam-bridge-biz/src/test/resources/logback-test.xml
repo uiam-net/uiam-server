@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 桥接模块单测日志静音：隧道 Hub / 隧道唤醒在每个测试会话生命周期上打 INFO，
+     失败语义测试会打 WARN（路由失败、状态写失败等被测路径），
+     都会污染测试 stdout（本模块既有测试约定 stdout 零输出）。仅压这两个 logger，其余保持继承。 -->
+<configuration>
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} -- %msg%n</pattern>
+        </encoder>
+    </appender>
+    <logger name="net.uiam.bridge.tunnel" level="ERROR"/>
+    <logger name="net.uiam.bridge.sync.BridgeTunnelWakeUp" level="ERROR"/>
+    <root level="INFO">
+        <appender-ref ref="STDOUT"/>
+    </root>
+</configuration>

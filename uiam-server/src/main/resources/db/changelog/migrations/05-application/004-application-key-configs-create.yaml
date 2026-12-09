@@ -1,0 +1,129 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 004-application-key-configs-create
+      author: uiam
+      comment: 创建应用密钥轮换配置表
+      changes:
+        - createTable:
+            tableName: authn_app_key_configs
+            remarks: 应用密钥轮换配置表
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              # app_id 的唯一性（一应用一配置）由下方具名唯一索引 idx_authn_app_key_configs_app_id 保证
+              - column:
+                  name: app_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                  remarks: 应用ID（关联 authn_applications.id）
+              - column:
+                  name: rotation_enabled
+                  type: INT
+                  constraints:
+                    nullable: false
+                  defaultValue: 1
+                  remarks: 是否启用自动轮换：1=启用, 0=禁用
+              - column:
+                  name: rotation_period_days
+                  type: INT
+                  constraints:
+                    nullable: false
+                  defaultValue: 30
+                  remarks: 轮换周期（天）
+              - column:
+                  name: rotation_advance_days
+                  type: INT
+                  constraints:
+                    nullable: false
+                  defaultValue: 7
+                  remarks: 提前轮换天数（到期前多少天开始轮换）
+              - column:
+                  name: grace_period_hours
+                  type: INT
+                  constraints:
+                    nullable: false
+                  defaultValue: 24
+                  remarks: 宽限期小时数（旧密钥退役后保留时间）
+              - column:
+                  name: key_size
+                  type: INT
+                  constraints:
+                    nullable: false
+                  defaultValue: 2048
+                  remarks: RSA 密钥大小（位）
+              - column:
+                  name: algorithm
+                  type: VARCHAR(16)
+                  constraints:
+                    nullable: false
+                  defaultValue: RS256
+                  remarks: 签名算法（RS256, RS512 等）
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+                  remarks: 删除人ID
+              - column:
+                  name: created_at
+                  type: TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+                  remarks: 创建时间
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+                  remarks: 更新时间
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP(3)
+                  remarks: 软删除时间
+
+        - createIndex:
+            tableName: authn_app_key_configs
+            indexName: idx_authn_app_key_configs_app_id
+            columns:
+              - column:
+                  name: app_id
+            unique: true

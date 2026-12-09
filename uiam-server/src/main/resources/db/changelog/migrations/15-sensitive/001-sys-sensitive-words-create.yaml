@@ -1,0 +1,145 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 001-sys-sensitive-words-create
+      author: uiam
+      comment: 创建敏感词表（内容审核：昵称/公告/留言敏感词过滤）
+      changes:
+        - createTable:
+            tableName: sys_sensitive_words
+            remarks: 敏感词表（用于昵称、公告、留言等内容的敏感词过滤）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID，0表示系统级
+                  constraints:
+                    nullable: false
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  remarks: 空间ID，0表示租户级
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+                  remarks: 词库名称
+              - column:
+                  name: word
+                  type: VARCHAR(200)
+                  remarks: 敏感词（租户内唯一）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: category
+                  type: VARCHAR(50)
+                  remarks: 分类：politics-政治，porn-色情，abuse-辱骂，ad-广告，other-其他
+                  defaultValue: "other"
+              - column:
+                  name: action
+                  type: VARCHAR(20)
+                  remarks: 处理动作：block-拒绝，review-审核，replace-替换
+                  defaultValue: "block"
+              - column:
+                  name: replacement
+                  type: VARCHAR(50)
+                  remarks: 替换字符（action=replace 时生效，如 ***）
+              - column:
+                  name: description
+                  type: VARCHAR(500)
+                  remarks: 描述
+              - column:
+                  name: status
+                  type: INT
+                  remarks: 状态：0-禁用，1-启用
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: VARCHAR(64)
+                  remarks: 创建人
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  remarks: 创建时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_by
+                  type: VARCHAR(64)
+                  remarks: 更新人
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  remarks: 更新时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP(3)
+                  remarks: 删除时间
+
+        - createIndex:
+            tableName: sys_sensitive_words
+            indexName: idx_sensitive_word_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: sys_sensitive_words
+            indexName: idx_sensitive_word_category
+            columns:
+              - column:
+                  name: category
+        - createIndex:
+            tableName: sys_sensitive_words
+            indexName: uq_sensitive_word
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: word
+            unique: true
+        - createIndex:
+            tableName: sys_sensitive_words
+            indexName: idx_sensitive_word_deleted_at
+            columns:
+              - column:
+                  name: deleted_at

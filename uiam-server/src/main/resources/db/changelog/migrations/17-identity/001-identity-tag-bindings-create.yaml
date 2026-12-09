@@ -1,0 +1,88 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 001-identity-tag-bindings-create
+      author: uiam
+      comment: 身份标签绑定（分层存储宪法 2026-10-14 Wave 3/5）：身份×词条活跃绑定，source 分桶、撤标留史
+      changes:
+        - createTable:
+            tableName: identity_tag_bindings
+            remarks: 述人标签绑定（identity × taxonomy 词条；活跃行 = unbound_at IS NULL）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: identity_id
+                  type: BIGINT
+                  remarks: uiam 内部身份 id（契约 join 键）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: term_id
+                  type: BIGINT
+                  remarks: metadata_taxonomy_terms.id（taxonomy=identity_tag）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: source
+                  type: VARCHAR(32)
+                  remarks: 来源桶（wecom/local/console...）；replaceBySource 桶内整组替换
+                  constraints:
+                    nullable: false
+              - column:
+                  name: bound_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: unbound_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  remarks: 撤标时间；NULL=活跃行（留史不删行）
+        - sql:
+            dbms: postgresql
+            sql: CREATE UNIQUE INDEX uk_identity_tag_bindings_active ON identity_tag_bindings (tenant_id, identity_id, term_id) WHERE unbound_at IS NULL
+        - createIndex:
+            indexName: idx_identity_tag_bindings_term
+            tableName: identity_tag_bindings
+            columns:
+              - column: { name: tenant_id }
+              - column: { name: term_id }
+              - column: { name: unbound_at }

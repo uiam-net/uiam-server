@@ -1,0 +1,43 @@
+databaseChangeLog:
+  # ================================================================================================
+  # 业务域 13: Agent — MCP 工具与 AIC 身份登记（依赖 05+07）
+  # ================================================================================================
+
+  - include:
+      file: db/changelog/migrations/13-agent/001-agent-tools-create.yaml
+
+  - include:
+      file: db/changelog/migrations/13-agent/002-agent-identities-create.yaml
+
+  - include:
+      file: db/changelog/migrations/13-agent/003-agent-templates-create.yaml
+
+  - include:
+      file: db/changelog/migrations/13-agent/004-agent-identities-extend.yaml
+
+  - include:
+      file: db/changelog/migrations/13-agent/005-agent-identities-agent-first.yaml
+
+  - include:
+      file: db/changelog/migrations/13-agent/006-agent-outbound-providers-create.yaml
+
+  - include:
+      file: db/changelog/migrations/13-agent/007-agent-outbound-grants-create.yaml
+
+  - include:
+      file: db/changelog/migrations/13-agent/008-agent-tool-authorizations-create.yaml
+
+  - include:
+      file: db/changelog/migrations/13-agent/009-agent-action-approvals-create.yaml
+
+  - include:
+      file: db/changelog/migrations/13-agent/010-agent-identities-broker-hosted.yaml
+
+  - include:
+      file: db/changelog/migrations/13-agent/011-agent-action-approvals-routing-add.yaml
+
+  - include:
+      file: db/changelog/migrations/13-agent/012-agent-tool-providers-create.yaml
+
+  - include:
+      file: db/changelog/migrations/13-agent/013-agent-tools-provider-extend.yaml

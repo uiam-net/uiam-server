@@ -1,0 +1,39 @@
+databaseChangeLog:
+  - changeSet:
+      id: data-init-space-roles-mysql
+      author: uiam
+      comment: 初始化空间级角色模板（space_admin，all_permissions_scope='space'）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_roles (
+                id, uuid, tenant_id, code, name, description, type, level,
+                is_builtin, all_permissions_scope, status, created_at, updated_at
+              ) VALUES
+                (300001, '92920e4a-0f07-590b-8128-35a38fa8b74d', 0, 'space_admin', '空间管理员',
+                 '管理本空间内的成员和应用',
+                 'builtin', 50, 1, 'space', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: data-init-space-roles-pg
+      author: uiam
+      comment: 初始化空间级角色模板（space_admin，all_permissions_scope='space'）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_roles (
+                id, uuid, tenant_id, code, name, description, type, level,
+                is_builtin, all_permissions_scope, status, created_at, updated_at
+              ) VALUES
+                (300001, '92920e4a-0f07-590b-8128-35a38fa8b74d', 0, 'space_admin', '空间管理员',
+                 '管理本空间内的成员和应用',
+                 'builtin', 50, TRUE, 'space', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;

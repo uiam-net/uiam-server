@@ -1,0 +1,143 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 008-app-access-policies-create
+      author: uiam
+      comment: 创建应用访问策略表（authn_app_access_policies）—— 定义"哪些主体能访问哪些应用"
+      changes:
+        - createTable:
+            tableName: authn_app_access_policies
+            remarks: |
+              应用访问策略表
+              subject_type=IDENTITY/MEMBERSHIP/GROUP/ORG/ROLE，effect=ALLOW/DENY
+              space_id=NULL 表示租户全局策略
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 所属租户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: app_id
+                  type: BIGINT
+                  remarks: 应用ID (FK → authn_applications.id)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  remarks: 空间ID（NULL=租户全局策略）
+              - column:
+                  name: subject_type
+                  type: VARCHAR(20)
+                  remarks: IDENTITY/MEMBERSHIP/GROUP/ORG/ROLE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: subject_id
+                  type: BIGINT
+                  remarks: 主体ID（按 subject_type 指向不同表）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: effect
+                  type: VARCHAR(10)
+                  defaultValue: ALLOW
+                  remarks: ALLOW/DENY
+                  constraints:
+                    nullable: false
+              - column:
+                  name: source_type
+                  type: VARCHAR(20)
+                  defaultValue: DIRECT
+                  remarks: DIRECT/INHERITED/IMPORTED
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: TIMESTAMP
+                  remarks: 过期时间（NULL=永久）
+              - column:
+                  name: created_by
+                  type: BIGINT
+              - column:
+                  name: updated_by
+                  type: BIGINT
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP(3)
+                  constraints:
+                    nullable: true
+
+        - createIndex:
+            tableName: authn_app_access_policies
+            indexName: idx_app_policy_app
+            columns:
+              - column:
+                  name: app_id
+        - createIndex:
+            tableName: authn_app_access_policies
+            indexName: idx_app_policy_subject
+            columns:
+              - column:
+                  name: subject_type
+              - column:
+                  name: subject_id
+        - createIndex:
+            tableName: authn_app_access_policies
+            indexName: idx_app_policy_tenant_space
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: space_id
+        - addUniqueConstraint:
+            tableName: authn_app_access_policies
+            columnNames: tenant_id, app_id, subject_type, subject_id, space_id, deleted_at
+            constraintName: uk_app_policy_tenant_app_subject

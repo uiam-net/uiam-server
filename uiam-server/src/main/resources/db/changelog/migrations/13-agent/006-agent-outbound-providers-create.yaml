@@ -1,0 +1,141 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 006-agent-outbound-providers-create
+      author: uiam
+      comment: "2B: 创建 agent_outbound_providers 表（出站第三方 OAuth/Token Exchange Provider 配置，支持 USER_SHARED/PER_AGENT 隔离）"
+      changes:
+        - createTable:
+            tableName: agent_outbound_providers
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_agent_outbound_providers_uuid
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: code
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: display_name
+                  type: varchar(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: text
+              - column:
+                  name: provider_type
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: grant_isolation_mode
+                  type: varchar(24)
+                  defaultValue: "USER_SHARED"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: authorization_url
+                  type: varchar(500)
+              - column:
+                  name: token_url
+                  type: varchar(500)
+              - column:
+                  name: revocation_url
+                  type: varchar(500)
+              - column:
+                  name: client_id
+                  type: varchar(256)
+              - column:
+                  name: client_secret_encrypted
+                  type: text
+              - column:
+                  name: default_scopes
+                  type: text
+              - column:
+                  name: allowed_redirect_uris
+                  type: text
+              - column:
+                  name: target_audience
+                  type: varchar(256)
+              - column:
+                  name: pkce_enabled
+                  type: smallint
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: extra_params
+                  type: text
+              - column:
+                  name: status
+                  type: smallint
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+              - column:
+                  name: updated_by
+                  type: BIGINT
+              - column:
+                  name: created_at
+                  type: timestamp(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: timestamp(3)
+        - addUniqueConstraint:
+            tableName: agent_outbound_providers
+            columnNames: tenant_id, code
+            constraintName: uk_agent_outbound_providers_tenant_code
+        - createIndex:
+            tableName: agent_outbound_providers
+            indexName: idx_agent_outbound_providers_tenant_status
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: status

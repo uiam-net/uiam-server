@@ -1,0 +1,164 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 001-identity-identities-create
+      author: uiam
+      comment: 创建自然人身份表（identity_identities）- 表示"这个人是谁"
+      changes:
+        - createTable:
+            tableName: identity_identities
+            remarks: |
+              自然人身份表 - 表示"这个人是谁"
+              - tenant_id 标识自然人归属租户（唯一约束按租户维度）
+              - 第一版仅支持一个主手机号和一个主邮箱
+              - 后续如需多标识，再拆出 identity_identifiers 表
+              - 等保 P2（2026-10-17）：primary_email/primary_phone 落 AES-256-GCM 密文（v1: 前缀），
+                等值查询走 *_idx 盲索引（HMAC-SHA256，pepper 独立）；密文列禁止任何 WHERE 条件
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 归属租户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+                  remarks: 真实姓名
+              - column:
+                  name: display_name
+                  type: VARCHAR(100)
+                  remarks: 显示名/昵称
+              - column:
+                  name: primary_email
+                  type: VARCHAR(512)
+                  remarks: 主邮箱（AES-256-GCM 密文 v1:；等值查询走 primary_email_idx，本列禁止 WHERE）
+              - column:
+                  name: primary_email_idx
+                  type: VARCHAR(64)
+                  remarks: 主邮箱盲索引（HMAC-SHA256 小写 hex；trim+小写规范形入函数，tenant 内唯一）
+              - column:
+                  name: primary_phone
+                  type: VARCHAR(512)
+                  remarks: 主手机号（AES-256-GCM 密文 v1:；等值查询走 primary_phone_idx，本列禁止 WHERE）
+              - column:
+                  name: primary_phone_idx
+                  type: VARCHAR(64)
+                  remarks: 主手机号盲索引（HMAC-SHA256 小写 hex；E.164 规范形入函数，tenant 内唯一）
+              - column:
+                  name: avatar_url
+                  type: VARCHAR(500)
+                  remarks: 头像 URL
+              - column:
+                  name: status
+                  type: SMALLINT
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+                  remarks: 1=正常, 0=禁用
+              - column:
+                  name: source
+                  type: VARCHAR(20)
+                  defaultValue: 'MANUAL'
+                  constraints:
+                    nullable: false
+                  remarks: 来源：MANUAL/SCIM/LDAP/REGISTRATION
+              - column:
+                  name: external_id
+                  type: VARCHAR(100)
+                  remarks: 外部 IdP 用户标识
+              - column:
+                  name: metadata
+                  type: JSON
+                  remarks: 扩展信息（身份证号、工号等）
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+                  remarks: 删除人ID
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP(3)
+                  constraints:
+                    nullable: true
+                  remarks: 软删除时间
+
+        - createIndex:
+            tableName: identity_identities
+            indexName: idx_identities_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: identity_identities
+            indexName: idx_identities_deleted_at
+            columns:
+              - column:
+                  name: deleted_at
+        - createIndex:
+            tableName: identity_identities
+            indexName: idx_identities_source
+            columns:
+              - column:
+                  name: source
+
+        - addUniqueConstraint:
+            tableName: identity_identities
+            columnNames: tenant_id, primary_email_idx
+            constraintName: uk_identities_email
+        - addUniqueConstraint:
+            tableName: identity_identities
+            columnNames: tenant_id, primary_phone_idx
+            constraintName: uk_identities_phone

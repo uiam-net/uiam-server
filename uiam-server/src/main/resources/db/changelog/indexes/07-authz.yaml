@@ -1,0 +1,44 @@
+databaseChangeLog:
+  # ================================================================================================
+  # 业务域 07: 授权 — RBAC 菜单/角色/权限（依赖 03+04）
+  # ================================================================================================
+
+  - include:
+      file: db/changelog/migrations/07-authz/001-menus-create.yaml
+
+  - include:
+      file: db/changelog/migrations/07-authz/002-roles-create.yaml
+
+  - include:
+      file: db/changelog/migrations/07-authz/003-permissions-create.yaml
+
+  - include:
+      file: db/changelog/migrations/07-authz/004-role-permissions-create.yaml
+
+  - include:
+      file: db/changelog/migrations/07-authz/005-role-data-permissions-create.yaml
+
+  - include:
+      file: db/changelog/migrations/07-authz/006-subject-roles-create.yaml
+
+  - include:
+      file: db/changelog/migrations/07-authz/007-api-usage-create.yaml
+  - include:
+      file: db/changelog/migrations/07-authz/008-access-requests-create.yaml
+
+  - include:
+      file: db/changelog/migrations/07-authz/009-abac-policies-create.yaml
+
+  - include:
+      file: db/changelog/migrations/07-authz/010-acl-entries-create.yaml
+
+  - include:
+      file: db/changelog/migrations/07-authz/011-role-conflicts-create.yaml
+
+  - include:
+      file: db/changelog/migrations/07-authz/012-access-requests-jit-extend.yaml
+
+  # Relay-1 缺陷修复：effect 列加宽至 VARCHAR(32)，容纳 REQUIRE_APPROVAL
+  - include:
+      file: db/changelog/migrations/07-authz/013-abac-effect-widen.yaml
+

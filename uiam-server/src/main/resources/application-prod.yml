@@ -1,0 +1,64 @@
+# 生产环境配置
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  # Liquibase 配置
+  liquibase:
+    enabled: true
+    # 生产环境根据需要启用模块（默认启用所有）
+    contexts: prod,core,authn,audit
+
+  datasource:
+    # driver/url/username/password 由数据库 Profile（mysql / pg）提供
+    hikari:
+      maximum-pool-size: 50
+  
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      database: ${REDIS_DATABASE:0}
+
+# UIAM 功能模块开关（生产环境）
+uiam:
+  features:
+    # 核心模块（总是启用）
+    core:
+      enabled: true
+    # 认证模块
+    authn:
+      enabled: true
+      password-grant:
+        enabled: true
+    # 授权模块
+    authz:
+      enabled: true
+    # 审计模块（生产环境强烈建议启用）
+    audit:
+      enabled: true
+    # 协议模块
+    protocol:
+      enabled: true
+      oidc:
+        enabled: true
+    # 连接器模块（根据需要启用）
+    connector:
+      enabled: false  # 默认关闭，避免安全风险
+      wechat:
+        enabled: false
+
+logging:
+  level:
+    root: INFO
+    net.uiam: INFO
+    # profile 按 key 合并——必须显式覆盖主配置里的 DEBUG，否则生产仍开安全调试日志
+    org.springframework.security: INFO
+    liquibase: INFO
+  file:
+    name: /var/log/uiam-server/application.log
+  logback:
+    rollingpolicy:
+      max-file-size: 100MB
+      max-history: 30

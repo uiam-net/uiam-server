@@ -1,0 +1,93 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - property:
+      name: json.type
+      value: jsonb
+      dbms: postgresql
+  - property:
+      name: json.type
+      value: JSON
+      dbms: mysql
+
+  - changeSet:
+      id: 011-identity-sources-bridge-extend
+      author: uiam
+      comment: |
+        legacy ERP sidecar bridge：identity_identity_sources 扩列（空间归属 + 桥接运行时）。
+        - space_id：身份源落空间（CIAM 场景按空间隔离）；
+        - sovereignty_mode：主权模式（erp_master 主权在源 / uiam_master 主权在 UIAM）；
+        - pass_through_auth_enabled / writeback_enabled：透传认证与回写开关；
+        - sidecar_application_id / sidecar_secret_suffix：Sidecar M2M 应用与密钥后缀；
+        - sync_cursors：增量同步游标（JSON）；tunnel_status / last_heartbeat_at：隧道心跳。
+        全量采用便携 Liquibase change type，MySQL 与 PostgreSQL 双库兼容。
+      changes:
+        - addColumn:
+            tableName: identity_identity_sources
+            columns:
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  remarks: 所属空间ID（NULL=租户级身份源）
+              - column:
+                  name: sovereignty_mode
+                  type: VARCHAR(24)
+                  defaultValue: "erp_master"
+                  remarks: 主权模式：erp_master（主权在 ERP 源）/ uiam_master（主权在 UIAM）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: pass_through_auth_enabled
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  remarks: 是否启用透传认证（ERP 侧口令校验代理）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: writeback_enabled
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  remarks: 是否启用向 ERP 源回写
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sidecar_application_id
+                  type: BIGINT
+                  remarks: Sidecar M2M 应用ID（authn_applications.id）
+              - column:
+                  name: sidecar_secret_suffix
+                  type: VARCHAR(8)
+                  remarks: Sidecar 密钥明文后 4 位（轮换核对用）
+              - column:
+                  name: sync_cursors
+                  type: "${json.type}"
+                  remarks: 增量同步游标（JSON，按实体类型分游标）
+              - column:
+                  name: tunnel_status
+                  type: VARCHAR(16)
+                  defaultValue: "offline"
+                  remarks: Sidecar 隧道状态：online/offline
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_heartbeat_at
+                  type: TIMESTAMP(3)
+                  remarks: Sidecar 最近一次心跳时间

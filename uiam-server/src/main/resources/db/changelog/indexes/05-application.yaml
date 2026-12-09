@@ -1,0 +1,43 @@
+databaseChangeLog:
+  # ================================================================================================
+  # 业务域 05: 应用 — OAuth2 客户端/密钥/分组/访问策略/scope（依赖 01+02）
+  # ================================================================================================
+
+  - include:
+      file: db/changelog/migrations/05-application/001-application-create.yaml
+
+  - include:
+      file: db/changelog/migrations/05-application/002-application-secrets-create.yaml
+
+  - include:
+      file: db/changelog/migrations/05-application/003-application-keys-create.yaml
+
+  - include:
+      file: db/changelog/migrations/05-application/004-application-key-configs-create.yaml
+
+  - include:
+      file: db/changelog/migrations/05-application/005-application-space-create.yaml
+
+  - include:
+      file: db/changelog/migrations/05-application/006-app-groups-create.yaml
+
+  - include:
+      file: db/changelog/migrations/05-application/007-app-group-members-create.yaml
+
+  - include:
+      file: db/changelog/migrations/05-application/008-app-access-policies-create.yaml
+
+  - include:
+      file: db/changelog/migrations/05-application/009-scopes-create.yaml
+
+  - include:
+      file: db/changelog/migrations/05-application/010-app-templates-create.yaml
+
+  - include:
+      file: db/changelog/migrations/05-application/011-application-protocol-add.yaml
+
+  - include:
+      file: db/changelog/migrations/05-application/012-authn-applications-registration-add.yaml
+
+  - include:
+      file: db/changelog/migrations/05-application/013-authn-registration-tokens-create.yaml

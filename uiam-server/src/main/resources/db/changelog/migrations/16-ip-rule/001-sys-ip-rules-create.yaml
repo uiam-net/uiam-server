@@ -1,0 +1,155 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 001-sys-ip-rules-create
+      author: uiam
+      comment: 创建 IP 黑白名单表（访问控制：按 IP/CIDR 限制登录与 API 访问）
+      changes:
+        - createTable:
+            tableName: sys_ip_rules
+            remarks: IP 黑白名单表（IP/CIDR 访问控制）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID，0表示系统级
+                  constraints:
+                    nullable: false
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  remarks: 空间ID，0表示租户级
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+                  remarks: 规则名称
+              - column:
+                  name: rule_type
+                  type: VARCHAR(20)
+                  remarks: 规则类型：whitelist-白名单，blacklist-黑名单
+                  constraints:
+                    nullable: false
+              - column:
+                  name: ip_or_cidr
+                  type: VARCHAR(100)
+                  remarks: IP 或 CIDR 段（如 192.168.1.0/24）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: scope
+                  type: VARCHAR(20)
+                  remarks: 作用范围：login-仅登录，api-全部API，all-全部
+                  defaultValue: "all"
+              - column:
+                  name: priority
+                  type: INT
+                  remarks: 优先级（数值越小越优先，白名单通常高于黑名单）
+                  defaultValueNumeric: 100
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expire_at
+                  type: TIMESTAMP
+                  remarks: 过期时间（NULL表示永久）
+              - column:
+                  name: description
+                  type: VARCHAR(500)
+                  remarks: 描述
+              - column:
+                  name: status
+                  type: INT
+                  remarks: 状态：0-禁用，1-启用
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: VARCHAR(64)
+                  remarks: 创建人
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  remarks: 创建时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_by
+                  type: VARCHAR(64)
+                  remarks: 更新人
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  remarks: 更新时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP(3)
+                  remarks: 删除时间
+
+        - createIndex:
+            tableName: sys_ip_rules
+            indexName: idx_ip_rule_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: sys_ip_rules
+            indexName: idx_ip_rule_type
+            columns:
+              - column:
+                  name: rule_type
+        - createIndex:
+            tableName: sys_ip_rules
+            indexName: uq_ip_rule
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: rule_type
+              - column:
+                  name: ip_or_cidr
+            unique: true
+        - createIndex:
+            tableName: sys_ip_rules
+            indexName: idx_ip_rule_deleted_at
+            columns:
+              - column:
+                  name: deleted_at

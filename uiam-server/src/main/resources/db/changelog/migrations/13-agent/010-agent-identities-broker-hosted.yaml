@@ -1,0 +1,50 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-agent-identities-broker-hosted
+      author: uiam
+      comment: |
+        Batch 2A：Broker 托管型数字员工（PLATFORM_HOSTED）扩展。
+        - identity_agent_identities 新增 hosting_mode（STANDALONE_CLIENT / PLATFORM_HOSTED）、
+          broker_application_id（托管平台 M2M 应用 ID）、membership_id（数字员工底层 AGENT membership ID）；
+        - application_id 放宽为可空（PLATFORM_HOSTED 不再强制创建独立 OAuth Client 与 RSA 密钥对）；
+        - 增建 (tenant_id, broker_application_id, external_agent_id) 与 (membership_id) 索引。
+        全量采用便携 Liquibase change type，MySQL 与 PostgreSQL 双库兼容。
+      changes:
+        - addColumn:
+            tableName: identity_agent_identities
+            columns:
+              - column:
+                  name: hosting_mode
+                  type: varchar(32)
+                  defaultValue: "STANDALONE_CLIENT"
+                  remarks: "托管模式：STANDALONE_CLIENT（独立 OAuth 应用）/ PLATFORM_HOSTED（平台 Broker 托管）"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: broker_application_id
+                  type: BIGINT
+                  remarks: "托管该数字员工的平台 M2M 应用 ID（FK → authn_applications.id，仅 PLATFORM_HOSTED 非空）"
+              - column:
+                  name: membership_id
+                  type: BIGINT
+                  remarks: "数字员工自身底层 identity_memberships.id（member_type=AGENT；托管型直连，独立型同步落值）"
+        - dropNotNullConstraint:
+            tableName: identity_agent_identities
+            columnName: application_id
+            columnDataType: BIGINT
+        - createIndex:
+            tableName: identity_agent_identities
+            indexName: idx_agent_identities_broker_external
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: broker_application_id
+              - column:
+                  name: external_agent_id
+        - createIndex:
+            tableName: identity_agent_identities
+            indexName: idx_agent_identities_membership
+            columns:
+              - column:
+                  name: membership_id

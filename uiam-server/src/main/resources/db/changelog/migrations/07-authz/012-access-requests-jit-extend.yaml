@@ -1,0 +1,35 @@
+databaseChangeLog:
+  - changeSet:
+      id: 012-access-requests-jit-extend
+      author: uiam
+      comment: |
+        P2-A 岗位级 JIT 限时提权扩展（ADR-4）：
+        - authz_access_requests 增加 target_subject_type / target_membership_id / target_membership_uuid / expires_at / revoked_at。
+      changes:
+        - addColumn:
+            tableName: authz_access_requests
+            columns:
+              - column:
+                  name: target_subject_type
+                  type: VARCHAR(24)
+                  defaultValue: "USER"
+                  remarks: "目标主体类型：USER / AGENT"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: target_membership_id
+                  type: BIGINT
+                  remarks: "目标成员ID（identity_memberships.id；NULL 表示与 requester_membership_id 相同）"
+              - column:
+                  name: target_membership_uuid
+                  type: VARCHAR(36)
+                  remarks: "目标成员 uuid 快照"
+              - column:
+                  name: expires_at
+                  type: timestamp(3)
+                  remarks: "JIT 临时授权到期时间（NULL 表示永久）"
+              - column:
+                  name: revoked_at
+                  type: timestamp(3)
+                  remarks: "JIT 到期回收或手动撤销时间"
+

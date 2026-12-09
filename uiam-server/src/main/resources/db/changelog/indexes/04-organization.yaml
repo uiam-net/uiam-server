@@ -1,0 +1,10 @@
+databaseChangeLog:
+  # ================================================================================================
+  # 业务域 04: 组织架构（依赖 03-identity）
+  # ================================================================================================
+
+  - include:
+      file: db/changelog/migrations/04-organization/001-organization-create.yaml
+
+  - include:
+      file: db/changelog/migrations/04-organization/002-org-membership-relations-create.yaml

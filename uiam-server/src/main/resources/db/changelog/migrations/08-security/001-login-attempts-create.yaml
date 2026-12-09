@@ -1,0 +1,133 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 001-login-attempts-create
+      author: uiam
+      comment: 创建登录尝试记录表
+      changes:
+        - createTable:
+            tableName: security_login_attempts
+            remarks: 登录尝试记录表 - 记录认证成功与失败，用于风控和审计
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID（Snowflake）
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID
+              - column:
+                  name: username
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+                  remarks: 用户名
+              - column:
+                  name: login_type
+                  type: VARCHAR(32)
+                  defaultValue: password
+                  constraints:
+                    nullable: false
+                  remarks: 登录类型
+              - column:
+                  name: success
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+                  remarks: 是否成功
+              - column:
+                  name: failure_reason
+                  type: VARCHAR(255)
+                  remarks: 失败原因
+              - column:
+                  name: ip_address
+                  type: VARCHAR(64)
+                  remarks: 登录 IP 地址
+              - column:
+                  name: user_agent
+                  type: TEXT
+                  remarks: 用户代理
+              - column:
+                  name: device_fingerprint
+                  type: VARCHAR(255)
+                  remarks: 设备指纹
+              - column:
+                  name: attempt_time
+                  type: TIMESTAMP(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+                  remarks: 尝试时间
+              - column:
+                  name: created_at
+                  type: TIMESTAMP(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+                  remarks: 创建时间
+        - createIndex:
+            tableName: security_login_attempts
+            indexName: idx_security_login_attempts_tenant_user_success_time
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: username
+              - column:
+                  name: success
+              - column:
+                  name: attempt_time
+        - createIndex:
+            tableName: security_login_attempts
+            indexName: idx_security_login_attempts_ip_success_time
+            columns:
+              - column:
+                  name: ip_address
+              - column:
+                  name: success
+              - column:
+                  name: attempt_time
+        - createIndex:
+            tableName: security_login_attempts
+            indexName: idx_security_login_attempts_username_success_time
+            columns:
+              - column:
+                  name: username
+              - column:
+                  name: success
+              - column:
+                  name: attempt_time
+        - createIndex:
+            tableName: security_login_attempts
+            indexName: idx_security_login_attempts_attempt_time
+            columns:
+              - column:
+                  name: attempt_time

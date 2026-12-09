@@ -1,0 +1,89 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 003-metadata-attribute-role-permissions-create
+      author: uiam
+      comment: 创建角色字段权限覆盖表（物理删除，无行=继承）
+      changes:
+        - createTable:
+            tableName: metadata_attribute_role_permissions
+            remarks: 角色级字段可见/可编辑覆盖（无行=继承字段默认可见+可编辑）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: field_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: role_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: visible
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: editable
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: metadata_attribute_role_permissions
+            indexName: idx_attribute_role_perm_field
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: space_id
+              - column:
+                  name: field_id
+        - addUniqueConstraint:
+            tableName: metadata_attribute_role_permissions
+            columnNames: tenant_id, space_id, field_id, role_id
+            constraintName: uk_attribute_role_perm
+

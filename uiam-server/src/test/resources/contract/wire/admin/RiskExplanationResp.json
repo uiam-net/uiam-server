@@ -1,0 +1,15 @@
+{
+  "member_id" : "memberId",
+  "username" : "username",
+  "risk_level" : "riskLevel",
+  "current_score" : 1,
+  "summary" : "summary",
+  "factors" : [ {
+    "code" : "code",
+    "label" : "label",
+    "detail" : "detail"
+  } ],
+  "recommendations" : [ "recommendations" ],
+  "source" : "source",
+  "disclaimer" : "disclaimer"
+}

@@ -1,0 +1,9 @@
+{
+  "uuid" : "uuid",
+  "slug" : "slug",
+  "name" : "name",
+  "designation" : "designation",
+  "enabled" : true,
+  "system" : true,
+  "stage_count" : 1
+}

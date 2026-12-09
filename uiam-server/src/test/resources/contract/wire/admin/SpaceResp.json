@@ -1,0 +1,23 @@
+{
+  "id" : "id",
+  "code" : "code",
+  "name" : "name",
+  "tenant_id" : "tenantId",
+  "description" : "description",
+  "status" : 1,
+  "created_at" : "createdAt",
+  "updated_at" : "updatedAt",
+  "type" : "type",
+  "mode" : "mode",
+  "protection" : "protection",
+  "tier" : "tier",
+  "user_count" : 1,
+  "app_count" : 1,
+  "passkey_enabled" : true,
+  "passkey_rp_id" : "passkeyRpId",
+  "passkey_rp_name" : "passkeyRpName",
+  "passkey_rp_origin" : "passkeyRpOrigin",
+  "passkey_timeout" : 1,
+  "passkey_user_verification" : "passkeyUserVerification",
+  "passkey_attestation" : "passkeyAttestation"
+}

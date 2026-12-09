@@ -1,0 +1,63 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-oauth2-authorization-consent-create
+      author: uiam
+      comment: 创建OAuth2授权同意表 - P0 核心基础设施
+      changes:
+        - createTable:
+            tableName: authn_oauth2_authorization_consents
+            remarks: OAuth2 授权同意表 - 用户对客户端的授权记录
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (自增)
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: registered_client_id
+                  type: VARCHAR(255)
+                  remarks: 注册客户端ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: principal_name
+                  type: VARCHAR(255)
+                  remarks: 用户名
+                  constraints:
+                    nullable: false
+              - column:
+                  name: authorities
+                  type: TEXT
+                  remarks: 授权的权限（JSON）
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  remarks: 创建时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  remarks: 更新时间
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: authn_oauth2_authorization_consents
+            indexName: idx_oauth2_consent_registered_client_id
+            columns:
+              - column:
+                  name: registered_client_id
+        - createIndex:
+            tableName: authn_oauth2_authorization_consents
+            indexName: idx_oauth2_consent_principal_name
+            columns:
+              - column:
+                  name: principal_name
+        - addUniqueConstraint:
+            tableName: authn_oauth2_authorization_consents
+            columnNames: registered_client_id, principal_name
+            constraintName: uk_oauth2_consent_client_principal
+

@@ -1,0 +1,159 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 009-agent-action-approvals-create
+      author: uiam
+      comment: "P2-A: 创建 agent_action_approvals 表（动作级 HITL 审批与单次防篡改 Execution Mandate）"
+      changes:
+        - createTable:
+            tableName: agent_action_approvals
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_agent_action_approvals_uuid
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: agent_id
+                  type: BIGINT
+              - column:
+                  name: agent_uuid
+                  type: VARCHAR(36)
+              - column:
+                  name: requester_membership_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: requester_membership_uuid
+                  type: VARCHAR(36)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: on_behalf_of_membership_id
+                  type: BIGINT
+              - column:
+                  name: on_behalf_of_membership_uuid
+                  type: VARCHAR(36)
+              - column:
+                  name: expected_approver_membership_id
+                  type: BIGINT
+              - column:
+                  name: tool_name
+                  type: VARCHAR(128)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: provider_code
+                  type: VARCHAR(64)
+              - column:
+                  name: action_args_hash
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: action_args_summary
+                  type: VARCHAR(1000)
+              - column:
+                  name: reason
+                  type: VARCHAR(500)
+              - column:
+                  name: status
+                  type: VARCHAR(24)
+                  defaultValue: "PENDING"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: approver_membership_id
+                  type: BIGINT
+              - column:
+                  name: approver_membership_uuid
+                  type: VARCHAR(36)
+              - column:
+                  name: decision_note
+                  type: VARCHAR(500)
+              - column:
+                  name: mandate_token_hash
+                  type: VARCHAR(64)
+              - column:
+                  name: mandate_expires_at
+                  type: timestamp(3)
+              - column:
+                  name: decided_at
+                  type: timestamp(3)
+              - column:
+                  name: consumed_at
+                  type: timestamp(3)
+              - column:
+                  name: expires_at
+                  type: timestamp(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: agent_action_approvals
+            indexName: idx_agent_approvals_tenant_status
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: status
+              - column:
+                  name: expires_at
+        - createIndex:
+            tableName: agent_action_approvals
+            indexName: idx_agent_approvals_approver
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: expected_approver_membership_id
+              - column:
+                  name: status
+        - createIndex:
+            tableName: agent_action_approvals
+            indexName: idx_agent_approvals_mandate_hash
+            columns:
+              - column:
+                  name: mandate_token_hash

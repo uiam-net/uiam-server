@@ -1,0 +1,12 @@
+{
+  "code" : "code",
+  "name" : "name",
+  "category" : "category",
+  "protocol" : "protocol",
+  "icon_url" : "iconUrl",
+  "docs_url" : "docsUrl",
+  "config_schema" : null,
+  "default_paths" : null,
+  "sort_order" : 1,
+  "enabled" : true
+}

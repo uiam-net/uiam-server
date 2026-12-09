@@ -1,0 +1,76 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 013-agent-tools-provider-extend
+      author: uiam
+      comment: |
+        UTIS v1: agent_tools 扩列，接入统一工具提供方治理。
+        新增提供方归属（provider_id / outbound_provider_code）、本地命名（local_name）、
+        分类与风险（category / risk_level / data_classification）、责任约束（default_obligations）、
+        同步状态（sync_status）。
+      changes:
+        - addColumn:
+            tableName: agent_tools
+            columns:
+              - column:
+                  name: provider_id
+                  type: BIGINT
+                  remarks: "FK → agent_tool_providers.id（归属工具提供方；可空=未纳管工具）"
+              - column:
+                  name: local_name
+                  type: varchar(128)
+                  remarks: 提供方清单内的本地工具名
+              - column:
+                  name: outbound_provider_code
+                  type: varchar(64)
+                  remarks: "关列出站提供方编码（FK → agent_outbound_providers.code，租户内解析）"
+              - column:
+                  name: category
+                  type: varchar(64)
+                  remarks: 工具分类
+              - column:
+                  name: risk_level
+                  type: varchar(32)
+                  remarks: 风险等级（read/write/approval_required 等）
+                  defaultValue: "read"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: data_classification
+                  type: varchar(32)
+                  remarks: 数据分级
+              - column:
+                  name: default_obligations
+                  type: text
+                  remarks: 默认责任约束（JSON 字符串）
+              - column:
+                  name: sync_status
+                  type: varchar(24)
+                  remarks: 提供方清单同步状态（active/missing/removed 等）
+                  defaultValue: "active"
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: agent_tools
+            indexName: idx_agent_tools_tenant_provider
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: provider_id

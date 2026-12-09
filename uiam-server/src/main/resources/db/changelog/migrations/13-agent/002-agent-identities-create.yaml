@@ -1,0 +1,174 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 002-agent-identities-create
+      author: uiam
+      comment: |
+        创建 identity_agent_identities 表（GB/Z 185.2 智能体身份码 AIC 登记）。
+        记录租户内 Agent Principal 申领/登记的智能体身份码（AIC，10 级 OID 串）及
+        其状态、签发方（ARSP）、CAI 证书引用。AIC 全局唯一（DB 级唯一约束）。
+        见模块 README。
+      changes:
+        - createTable:
+            tableName: identity_agent_identities
+            remarks: 智能体身份码（AIC）登记表
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键（Snowflake）
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  remarks: 公开 ID（UUIDv7）
+                  defaultValueComputed: "${uuid.default}"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户 ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: application_id
+                  type: BIGINT
+                  remarks: 应用 ID（FK → authn_applications.id，Agent Principal 的 OAuth2 载体）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: aic
+                  type: varchar(64)
+                  remarks: 智能体身份码（10 级 OID 串，大写规范化存储；外部自然键）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: aic_type
+                  type: varchar(16)
+                  remarks: AIC 类型（ONTOLOGY=本体，L9=0；ENTITY=实体，L9≠0）
+                  defaultValue: ENTITY
+                  constraints:
+                    nullable: false
+              - column:
+                  name: aic_status
+                  type: varchar(32)
+                  remarks: AIC 状态（PENDING/REGISTERED/REJECTED/SUSPENDED/REVOKED）
+                  defaultValue: REGISTERED
+                  constraints:
+                    nullable: false
+              - column:
+                  name: ontology_aic
+                  type: varchar(64)
+                  remarks: 实体 AIC 指向的本体 AIC（本体自身为空）
+                  constraints:
+                    nullable: true
+              - column:
+                  name: aic_issuer
+                  type: varchar(64)
+                  remarks: 签发方 ARSP 标识（建议为 AIC 的 L6 段值）
+                  constraints:
+                    nullable: true
+              - column:
+                  name: aic_registered_at
+                  type: timestamp(3)
+                  remarks: 注册完成时间
+                  constraints:
+                    nullable: true
+              - column:
+                  name: aic_revoked_at
+                  type: timestamp(3)
+                  remarks: 注销时间
+                  constraints:
+                    nullable: true
+              - column:
+                  name: cai_serial
+                  type: varchar(128)
+                  remarks: CAI 智能体身份证书序列号（引用，不存私钥）
+                  constraints:
+                    nullable: true
+              - column:
+                  name: cai_not_after
+                  type: timestamp(3)
+                  remarks: CAI 证书到期时间（到期提醒用）
+                  constraints:
+                    nullable: true
+              - column:
+                  name: source
+                  type: varchar(16)
+                  remarks: 登记来源（MANUAL=手工登记；REGISTRY=API 对接）
+                  defaultValue: MANUAL
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  constraints:
+                    nullable: true
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  constraints:
+                    nullable: true
+              - column:
+                  name: created_at
+                  type: timestamp(3)
+                  remarks: 创建时间
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp(3)
+                  remarks: 更新时间
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: timestamp(3)
+                  remarks: 删除时间（软删除，null = 未删除）
+                  constraints:
+                    nullable: true
+        # AIC 全局唯一：AIC 语义即全局唯一（跨 ARSP 亦不重复），
+        # 跨租户撞码必然是录入错误或伪造，用 DB 约束硬保证。
+        # 注意：软删除行仍占用唯一约束——重新登记走"复活"语义（服务层更新原行），不插入新行。
+        - addUniqueConstraint:
+            tableName: identity_agent_identities
+            columnNames: aic
+            constraintName: uk_agent_identities_aic
+        - createIndex:
+            tableName: identity_agent_identities
+            indexName: idx_agent_identities_tenant_status
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: aic_status
+        - createIndex:
+            tableName: identity_agent_identities
+            indexName: idx_agent_identities_application
+            columns:
+              - column:
+                  name: application_id

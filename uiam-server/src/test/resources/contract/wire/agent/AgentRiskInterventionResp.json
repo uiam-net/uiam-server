@@ -1,0 +1,10 @@
+{
+  "agent_id" : "agentId",
+  "risk_level" : "riskLevel",
+  "action_taken" : "actionTaken",
+  "previous_autonomy_level" : "previousAutonomyLevel",
+  "current_autonomy_level" : "currentAutonomyLevel",
+  "previous_lifecycle_status" : "previousLifecycleStatus",
+  "current_lifecycle_status" : "currentLifecycleStatus",
+  "caep_signaled" : true
+}

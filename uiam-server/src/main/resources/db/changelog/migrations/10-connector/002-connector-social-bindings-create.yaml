@@ -1,0 +1,117 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 002-connector-social-bindings-create
+      author: uiam
+      comment: 创建社交账号绑定表
+      changes:
+        - createTable:
+            tableName: connector_social_bindings
+            remarks: 用户社交身份绑定表
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  remarks: UIAM 用户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: connector_type
+                  type: VARCHAR(32)
+                  remarks: connector 类型编码
+                  constraints:
+                    nullable: false
+              - column:
+                  name: provider_user_id
+                  type: VARCHAR(128)
+                  remarks: 第三方用户唯一标识
+                  constraints:
+                    nullable: false
+              - column:
+                  name: union_id
+                  type: VARCHAR(128)
+                  remarks: 开放平台 unionId
+              - column:
+                  name: nickname
+                  type: VARCHAR(128)
+                  remarks: 第三方昵称
+              - column:
+                  name: avatar
+                  type: VARCHAR(512)
+                  remarks: 第三方头像URL
+              - column:
+                  name: raw_user_info
+                  type: JSON
+                  remarks: 原始第三方用户信息 (JSON)
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  remarks: 绑定时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  remarks: 更新时间
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            tableName: connector_social_bindings
+            indexName: idx_connector_bindings_user_id
+            columns:
+              - column:
+                  name: user_id
+        - createIndex:
+            tableName: connector_social_bindings
+            indexName: idx_connector_bindings_type
+            columns:
+              - column:
+                  name: connector_type
+        - addUniqueConstraint:
+            tableName: connector_social_bindings
+            columnNames: user_id, connector_type
+            constraintName: uk_connector_bindings_user_type
+        - addUniqueConstraint:
+            tableName: connector_social_bindings
+            columnNames: connector_type, provider_user_id
+            constraintName: uk_connector_bindings_type_provider
+        # union_id 非唯一索引（同一自然人可能有 weapp/weoa 等多条绑定共享同一 unionId）
+        - createIndex:
+            tableName: connector_social_bindings
+            indexName: idx_connector_bindings_union_id
+            columns:
+              - column:
+                  name: union_id

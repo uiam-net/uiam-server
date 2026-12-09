@@ -1,0 +1,43 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 012-authn-applications-registration-add
+      author: uiam
+      comment: >
+        RFC 7591 动态客户端注册（S091）：registration_source 标记应用来源
+        （admin=管理台手工创建，dynamic=凭初始访问令牌注册，dynamic-open=受限开放注册），
+        registration_token_uuid 回溯签发凭证（authn_registration_tokens.uuid，可空=非动态注册）。
+      changes:
+        - addColumn:
+            tableName: authn_applications
+            columns:
+              - column:
+                  name: registration_source
+                  type: VARCHAR(20)
+                  defaultValue: 'admin'
+                  remarks: 注册来源（admin/dynamic/dynamic-open，存量默认 admin）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: registration_token_uuid
+                  type: "${uuid.type}"
+                  remarks: 签发本动态客户端的注册令牌 uuid（可空=非动态注册）

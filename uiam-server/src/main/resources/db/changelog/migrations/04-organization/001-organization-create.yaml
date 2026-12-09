@@ -1,0 +1,190 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 001-organization-create
+      author: uiam
+      comment: 创建组织表 - P0 核心基础设施（可选功能）
+      changes:
+        - createTable:
+            tableName: org_organizations
+            remarks: 组织表 - 树形组织结构（部门/团队）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: parent_id
+                  type: BIGINT
+                  remarks: 父组织ID（NULL表示根组织）
+              - column:
+                  name: type
+                  type: VARCHAR(20)
+                  remarks: 组织类型：department-部门，team-团队
+                  constraints:
+                    nullable: false
+              - column:
+                  name: code
+                  type: VARCHAR(50)
+                  remarks: 组织代码（租户内唯一，同类型下唯一）
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+                  remarks: 组织名称
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: VARCHAR(500)
+                  remarks: 组织描述
+              - column:
+                  name: leader_id
+                  type: BIGINT
+                  remarks: 负责人用户ID
+              - column:
+                  name: parent_path
+                  type: VARCHAR(500)
+                  remarks: 父路径（用于快速查询，如：/1/2/3）
+              - column:
+                  name: tree_path
+                  type: VARCHAR(500)
+                  remarks: 树路径（用于快速查询）
+              - column:
+                  name: path
+                  type: VARCHAR(500)
+                  remarks: 路径（如：/1/2/3）
+              - column:
+                  name: level
+                  type: INT
+                  remarks: 层级（根节点为0）
+                  defaultValueNumeric: 0
+              - column:
+                  name: sort_order
+                  type: INT
+                  remarks: 排序号
+                  defaultValueNumeric: 0
+              - column:
+                  name: quota_users
+                  type: INT
+                  remarks: 用户配额（-1表示无限制）
+                  defaultValueNumeric: -1
+              - column:
+                  name: quota_spaces
+                  type: INT
+                  remarks: 空间配额（-1表示无限制）
+                  defaultValueNumeric: -1
+              - column:
+                  name: status
+                  type: SMALLINT
+                  remarks: 状态：0-禁用，1-启用
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+                  remarks: 删除人ID
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  remarks: 创建时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  remarks: 更新时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: DATETIME
+                  remarks: 删除时间
+        - createIndex:
+            tableName: org_organizations
+            indexName: idx_orgs_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: org_organizations
+            indexName: idx_orgs_parent_id
+            columns:
+              - column:
+                  name: parent_id
+        - createIndex:
+            tableName: org_organizations
+            indexName: idx_orgs_tree_path
+            columns:
+              - column:
+                  name: tree_path
+        - createIndex:
+            tableName: org_organizations
+            indexName: idx_orgs_type
+            columns:
+              - column:
+                  name: type
+        - createIndex:
+            tableName: org_organizations
+            indexName: idx_orgs_code
+            columns:
+              - column:
+                  name: code
+        - createIndex:
+            tableName: org_organizations
+            indexName: idx_orgs_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: org_organizations
+            indexName: idx_orgs_deleted_at
+            columns:
+              - column:
+                  name: deleted_at
+        - addUniqueConstraint:
+            tableName: org_organizations
+            columnNames: tenant_id, code
+            constraintName: uk_orgs_tenant_code

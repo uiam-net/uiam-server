@@ -1,0 +1,162 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 001-tenant-create
+      author: uiam
+      comment: 创建租户表 - 多租户系统的顶级隔离单位
+      changes:
+        - createTable:
+            tableName: tenant_tenants
+            remarks: 租户表 - 多租户系统的顶级隔离单位
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: code
+                  type: VARCHAR(50)
+                  remarks: 租户代码 (全局唯一，用于登录和API访问)
+                  constraints:
+                    unique: true
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+                  remarks: 租户名称
+                  constraints:
+                    nullable: false
+              - column:
+                  name: logo_url
+                  type: VARCHAR(500)
+                  remarks: 租户Logo URL
+              - column:
+                  name: status
+                  type: SMALLINT
+                  remarks: 状态：0-禁用，1-启用
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: type
+                  type: VARCHAR(20)
+                  remarks: 租户类型：SYSTEM-系统租户, ENTERPRISE-企业租户, TRIAL-试用租户
+                  defaultValue: "ENTERPRISE"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: mode
+                  type: VARCHAR(20)
+                  remarks: 租户模式：eiam-企业IAM，ciam-消费者IAM
+                  defaultValue: "eiam"
+              - column:
+                  name: expire_time
+                  type: DATETIME
+                  remarks: 过期时间 (NULL表示永不过期)
+              - column:
+                  name: quota_users
+                  type: INT
+                  remarks: 用户配额（-1表示无限制）
+                  defaultValueNumeric: -1
+              - column:
+                  name: quota_spaces
+                  type: INT
+                  remarks: 空间配额（-1表示无限制）
+                  defaultValueNumeric: -1
+              - column:
+                  name: settings
+                  type: TEXT
+                  remarks: 租户配置 (JSON格式)
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+                  remarks: 删除人ID
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  remarks: 创建时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  remarks: 更新时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: DATETIME
+                  remarks: 删除时间
+        - createIndex:
+            tableName: tenant_tenants
+            indexName: idx_tenants_code
+            columns:
+              - column:
+                  name: code
+        - createIndex:
+            tableName: tenant_tenants
+            indexName: idx_tenants_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: tenant_tenants
+            indexName: idx_tenants_type
+            columns:
+              - column:
+                  name: type
+        - createIndex:
+            tableName: tenant_tenants
+            indexName: idx_tenants_mode
+            columns:
+              - column:
+                  name: mode
+        - createIndex:
+            tableName: tenant_tenants
+            indexName: idx_tenants_deleted_at
+            columns:
+              - column:
+                  name: deleted_at
+        - createIndex:
+            tableName: tenant_tenants
+            indexName: idx_tenants_expire_time
+            columns:
+              - column:
+                  name: expire_time

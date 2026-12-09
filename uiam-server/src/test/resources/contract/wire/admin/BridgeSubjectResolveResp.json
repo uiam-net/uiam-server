@@ -1,0 +1,10 @@
+{
+  "membership_uuid" : "membershipUuid",
+  "username" : "username",
+  "external_user_id" : "externalUserId",
+  "account_type" : "accountType",
+  "primary_org_external_id" : "primaryOrgExternalId",
+  "org_external_ids" : [ "orgExternalIds" ],
+  "member_status" : "memberStatus",
+  "cache_ttl_seconds" : 1
+}

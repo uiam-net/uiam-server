@@ -1,0 +1,152 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 008-access-requests-create
+      author: uiam
+      comment: 创建访问申请表 - 角色申请与单级审批治理留痕（access-request S7），批准经 assignToUser 通道执行
+      changes:
+        - createTable:
+            tableName: authz_access_requests
+            remarks: 访问申请表 - 成员角色申请与审批裁定留痕（不可变治理记录，无软删）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID（Snowflake）
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: requester_membership_id
+                  type: BIGINT
+                  remarks: 申请人成员ID（identity_memberships.id；MVP 恒为目标成员本人）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: requester_membership_uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 申请人成员 uuid 快照（wire 自标识，冗余自 identity_memberships）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: requester_username
+                  type: VARCHAR(64)
+                  remarks: 申请人用户名快照（列表可读性，冗余自 identity_memberships）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: role_id
+                  type: BIGINT
+                  remarks: 申请角色ID（authz_roles.id）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: role_uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 角色 uuid 快照（wire 自标识，冗余自 authz_roles）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: role_code
+                  type: VARCHAR(50)
+                  remarks: 角色码快照（列表可读性，冗余自 authz_roles）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: justification
+                  type: VARCHAR(500)
+                  remarks: 申请理由（审批裁定依据）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  remarks: 状态（PENDING/APPROVED/REJECTED/CANCELLED）
+                  defaultValue: 'PENDING'
+                  constraints:
+                    nullable: false
+              - column:
+                  name: approver_membership_id
+                  type: BIGINT
+                  remarks: 审批人成员ID（裁定后写入）
+              - column:
+                  name: approver_username
+                  type: VARCHAR(64)
+                  remarks: 审批人用户名快照（裁定后写入）
+              - column:
+                  name: decision_note
+                  type: VARCHAR(500)
+                  remarks: 裁定说明
+              - column:
+                  name: decided_at
+                  type: TIMESTAMP
+                  remarks: 裁定时间
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  remarks: 申请时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  remarks: 更新时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - createIndex:
+            indexName: idx_access_requests_tenant
+            tableName: authz_access_requests
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            indexName: idx_access_requests_tenant_requester
+            tableName: authz_access_requests
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: requester_membership_id
+        - createIndex:
+            indexName: idx_access_requests_tenant_status
+            tableName: authz_access_requests
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: status

@@ -1,0 +1,142 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 008-identity-sources-create
+      author: uiam
+      comment: 创建身份源配置表（identity_identity_sources）
+      changes:
+        - createTable:
+            tableName: identity_identity_sources
+            remarks: |
+              身份源配置表 - 管理 LDAP/AD/SAML/OIDC/钉钉/企微/飞书等外部身份源
+              - 属于租户级资源，用于配置外部身份提供者的连接参数
+              - 支持同步用户数据到本地 identity_identities
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 所属租户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+                  remarks: 身份源名称
+                  constraints:
+                    nullable: false
+              - column:
+                  name: code
+                  type: VARCHAR(50)
+                  remarks: 身份源编码（租户内唯一）
+              - column:
+                  name: type
+                  type: VARCHAR(20)
+                  remarks: 类型：LDAP/AD/SAML/OIDC/DINGTALK/WECOM/FEISHU
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: SMALLINT
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+                  remarks: 1=启用, 0=禁用
+              - column:
+                  name: config
+                  type: JSON
+                  remarks: 连接配置（JSON 格式，各类型字段不同）
+              - column:
+                  name: sync_enabled
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  remarks: 是否启用同步
+              - column:
+                  name: last_synced_at
+                  type: TIMESTAMP(3)
+                  remarks: 最近一次同步时间
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+                  remarks: 删除人ID
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP(3)
+                  constraints:
+                    nullable: true
+                  remarks: 软删除时间
+
+        - createIndex:
+            tableName: identity_identity_sources
+            indexName: idx_identity_sources_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: identity_identity_sources
+            indexName: idx_identity_sources_type
+            columns:
+              - column:
+                  name: type
+        - createIndex:
+            tableName: identity_identity_sources
+            indexName: idx_identity_sources_status
+            columns:
+              - column:
+                  name: status
+
+        - addUniqueConstraint:
+            tableName: identity_identity_sources
+            columnNames: tenant_id, code
+            constraintName: uk_identity_sources_tenant_code

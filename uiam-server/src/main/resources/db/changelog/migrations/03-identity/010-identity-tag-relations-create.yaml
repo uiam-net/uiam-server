@@ -1,0 +1,107 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  # 标签数据已由 TagToAttributeMigrationRunner 迁移至 metadata_attributes(LABEL)，
+  # 两表保留一版供回滚核对，退役删除安排在后续版本
+  - changeSet:
+      id: 010-identity-tag-relations-create
+      author: uiam
+      comment: 创建标签关联关系表（identity_tag_relations，已退役待删，见文件头注释）
+      changes:
+        - createTable:
+            tableName: identity_tag_relations
+            remarks: 标签关联关系表（多对多）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 所属租户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tag_id
+                  type: BIGINT
+                  remarks: 标签ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: target_type
+                  type: VARCHAR(20)
+                  remarks: 目标类型：identity-身份，membership-成员关系
+                  constraints:
+                    nullable: false
+              - column:
+                  name: target_id
+                  type: BIGINT
+                  remarks: 目标对象ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: VARCHAR(64)
+                  remarks: 创建人
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  remarks: 创建时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            tableName: identity_tag_relations
+            indexName: idx_identity_tr_tag_id
+            columns:
+              - column:
+                  name: tag_id
+        - createIndex:
+            tableName: identity_tag_relations
+            indexName: idx_identity_tr_target
+            columns:
+              - column:
+                  name: target_type
+              - column:
+                  name: target_id
+        - createIndex:
+            tableName: identity_tag_relations
+            indexName: uq_identity_tr_tag_target
+            columns:
+              - column:
+                  name: tag_id
+              - column:
+                  name: target_type
+              - column:
+                  name: target_id
+            unique: true

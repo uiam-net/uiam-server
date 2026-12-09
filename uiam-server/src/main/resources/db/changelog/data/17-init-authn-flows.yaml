@@ -1,0 +1,71 @@
+databaseChangeLog:
+  # 认证流程编排内置种子（spec 2026-09-19 §四）：tenant_id=0 系统预置，
+  # default-authentication 流程 + identification/mfa_validate/tenant_selection 三 stage +
+  # builtin-require-mfa（user.mfaEnabled）与 builtin-has-tenant-candidates（flow.tenantCandidates > 1）
+  # 两内置策略及 stage 绑定。固定种子 id 预留雪花段 900177xxx、uuid 段 0198aaaa-7f01-7def-9001-…，
+  # 后续 FlowEngine 装配与引擎测试按这些字面量引用，不得改动。
+  # 终审 C1b 修订绑定顺序：identification@10 → tenant_selection@20 → mfa_validate@30——
+  # 多命中用户在租户选择后过 REQUIRE user.mfaEnabled（user id 已随 TENANT_SELECTED 回填），
+  # 与 legacy 选择后强制补验等价；单租户用户选择段被候选策略跳过，行为不变。
+  # authn_policies.condition 与 authn_flows.system 均为 MySQL 保留字（DDL 由 Liquibase 自动加引号创建），
+  # mysql 段列名用反引号（PG 中两词均非保留字，无需引号）。
+  - changeSet:
+      id: data-authn-flow-init-mysql
+      author: uiam
+      comment: 认证流程编排内置种子（MySQL，布尔写 1/0）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authn_flows (id, uuid, tenant_id, slug, name, designation, enabled, `system`, description, created_at, updated_at)
+              VALUES (9001770000000000001, '0198aaaa-7f01-7def-9001-000000000001', 0, 'default-authentication', '默认登录流程', 'AUTHENTICATION', 1, 1, '系统内置：账密→租户选择→MFA', NOW(), NOW());
+              INSERT IGNORE INTO authn_stages (id, uuid, tenant_id, name, stage_type, enabled, created_at, updated_at) VALUES
+                (9001770000000000011, '0198aaaa-7f01-7def-9001-000000000011', 0, '账密识别', 'IDENTIFICATION', 1, NOW(), NOW()),
+                (9001770000000000012, '0198aaaa-7f01-7def-9001-000000000012', 0, 'MFA 二次验证', 'MFA_VALIDATE', 1, NOW(), NOW()),
+                (9001770000000000013, '0198aaaa-7f01-7def-9001-000000000013', 0, '租户选择', 'TENANT_SELECTION', 1, NOW(), NOW());
+              INSERT IGNORE INTO authn_policies (id, uuid, tenant_id, name, mode, `condition`, enabled, created_at, updated_at) VALUES
+                (9001770000000000021, '0198aaaa-7f01-7def-9001-000000000021', 0, '内置-要求MFA', 'REQUIRE', 'user.mfaEnabled', 1, NOW(), NOW()),
+                (9001770000000000022, '0198aaaa-7f01-7def-9001-000000000022', 0, '内置-多租户候选', 'REQUIRE', 'flow.tenantCandidates > 1', 1, NOW(), NOW());
+              INSERT IGNORE INTO authn_flow_stage_bindings (id, uuid, tenant_id, flow_id, stage_id, order_num, created_at, updated_at) VALUES
+                (9001770000000000031, '0198aaaa-7f01-7def-9001-000000000031', 0, 9001770000000000001, 9001770000000000011, 10, NOW(), NOW()),
+                (9001770000000000033, '0198aaaa-7f01-7def-9001-000000000033', 0, 9001770000000000001, 9001770000000000013, 20, NOW(), NOW()),
+                (9001770000000000032, '0198aaaa-7f01-7def-9001-000000000032', 0, 9001770000000000001, 9001770000000000012, 30, NOW(), NOW());
+              INSERT IGNORE INTO authn_flow_policy_bindings (id, uuid, tenant_id, flow_id, stage_binding_id, policy_id, negate, created_at, updated_at) VALUES
+                (9001770000000000041, '0198aaaa-7f01-7def-9001-000000000041', 0, NULL, 9001770000000000032, 9001770000000000021, 0, NOW(), NOW()),
+                (9001770000000000042, '0198aaaa-7f01-7def-9001-000000000042', 0, NULL, 9001770000000000033, 9001770000000000022, 0, NOW(), NOW());
+
+  - changeSet:
+      id: data-authn-flow-init-pg
+      author: uiam
+      comment: 认证流程编排内置种子（PostgreSQL，布尔写 TRUE/FALSE）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authn_flows (id, uuid, tenant_id, slug, name, designation, enabled, system, description, created_at, updated_at)
+              VALUES (9001770000000000001, '0198aaaa-7f01-7def-9001-000000000001', 0, 'default-authentication', '默认登录流程', 'AUTHENTICATION', TRUE, TRUE, '系统内置：账密→租户选择→MFA', NOW(), NOW())
+              ON CONFLICT DO NOTHING;
+              INSERT INTO authn_stages (id, uuid, tenant_id, name, stage_type, enabled, created_at, updated_at) VALUES
+                (9001770000000000011, '0198aaaa-7f01-7def-9001-000000000011', 0, '账密识别', 'IDENTIFICATION', TRUE, NOW(), NOW()),
+                (9001770000000000012, '0198aaaa-7f01-7def-9001-000000000012', 0, 'MFA 二次验证', 'MFA_VALIDATE', TRUE, NOW(), NOW()),
+                (9001770000000000013, '0198aaaa-7f01-7def-9001-000000000013', 0, '租户选择', 'TENANT_SELECTION', TRUE, NOW(), NOW())
+              ON CONFLICT DO NOTHING;
+              INSERT INTO authn_policies (id, uuid, tenant_id, name, mode, condition, enabled, created_at, updated_at) VALUES
+                (9001770000000000021, '0198aaaa-7f01-7def-9001-000000000021', 0, '内置-要求MFA', 'REQUIRE', 'user.mfaEnabled', TRUE, NOW(), NOW()),
+                (9001770000000000022, '0198aaaa-7f01-7def-9001-000000000022', 0, '内置-多租户候选', 'REQUIRE', 'flow.tenantCandidates > 1', TRUE, NOW(), NOW())
+              ON CONFLICT DO NOTHING;
+              INSERT INTO authn_flow_stage_bindings (id, uuid, tenant_id, flow_id, stage_id, order_num, created_at, updated_at) VALUES
+                (9001770000000000031, '0198aaaa-7f01-7def-9001-000000000031', 0, 9001770000000000001, 9001770000000000011, 10, NOW(), NOW()),
+                (9001770000000000033, '0198aaaa-7f01-7def-9001-000000000033', 0, 9001770000000000001, 9001770000000000013, 20, NOW(), NOW()),
+                (9001770000000000032, '0198aaaa-7f01-7def-9001-000000000032', 0, 9001770000000000001, 9001770000000000012, 30, NOW(), NOW())
+              ON CONFLICT DO NOTHING;
+              INSERT INTO authn_flow_policy_bindings (id, uuid, tenant_id, flow_id, stage_binding_id, policy_id, negate, created_at, updated_at) VALUES
+                (9001770000000000041, '0198aaaa-7f01-7def-9001-000000000041', 0, NULL, 9001770000000000032, 9001770000000000021, FALSE, NOW(), NOW()),
+                (9001770000000000042, '0198aaaa-7f01-7def-9001-000000000042', 0, NULL, 9001770000000000033, 9001770000000000022, FALSE, NOW(), NOW())
+              ON CONFLICT DO NOTHING;

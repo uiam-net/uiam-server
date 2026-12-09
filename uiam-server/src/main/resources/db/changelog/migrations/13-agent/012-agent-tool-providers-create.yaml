@@ -1,0 +1,140 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 012-agent-tool-providers-create
+      author: uiam
+      comment: "UTIS v1: 创建 agent_tool_providers 表（统一工具集成控制面：MCP/REST 工具提供方登记，含信任等级/DPoP/清单哈希等接入策略）"
+      changes:
+        - createTable:
+            tableName: agent_tool_providers
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_agent_tool_providers_uuid
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: space_id
+                  type: BIGINT
+              - column:
+                  name: code
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: display_name
+                  type: varchar(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: provider_type
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: resource_indicator
+                  type: varchar(512)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: mcp_endpoint
+                  type: varchar(512)
+              - column:
+                  name: rest_base_url
+                  type: varchar(512)
+              - column:
+                  name: pep_application_id
+                  type: BIGINT
+              - column:
+                  name: identity_source_id
+                  type: BIGINT
+              - column:
+                  name: allowed_client_trust_levels
+                  type: text
+              - column:
+                  name: allowed_scopes
+                  type: text
+              - column:
+                  name: require_dpop
+                  type: smallint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: manifest_schema_version
+                  type: varchar(32)
+              - column:
+                  name: manifest_hash
+                  type: varchar(64)
+              - column:
+                  name: last_synced_at
+                  type: timestamp(3)
+              - column:
+                  name: status
+                  type: smallint
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+              - column:
+                  name: updated_by
+                  type: BIGINT
+              - column:
+                  name: created_at
+                  type: timestamp(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: timestamp(3)
+        - addUniqueConstraint:
+            tableName: agent_tool_providers
+            columnNames: tenant_id, code
+            constraintName: uk_agent_tool_providers_tenant_code
+        - createIndex:
+            tableName: agent_tool_providers
+            indexName: idx_agent_tool_providers_tenant_status
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: status

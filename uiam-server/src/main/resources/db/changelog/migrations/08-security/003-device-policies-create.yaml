@@ -1,0 +1,111 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 003-device-policies-create
+      author: uiam
+      comment: 创建租户设备策略表
+      changes:
+        - createTable:
+            tableName: authn_device_policies
+            remarks: 租户设备策略表 - 管理 iOS/Android/Web/Desktop 的设备接入规则
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID（Snowflake）
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                  remarks: 租户ID
+              - column:
+                  name: device_type
+                  type: VARCHAR(32)
+                  constraints:
+                    nullable: false
+                  remarks: 设备类型：ios/android/web/desktop
+              - column:
+                  name: max_concurrent
+                  type: INT
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+                  remarks: 同类型最大并发设备数
+              - column:
+                  name: max_total
+                  type: INT
+                  defaultValueNumeric: 5
+                  constraints:
+                    nullable: false
+                  remarks: 最大设备总数
+              - column:
+                  name: kick_strategy
+                  type: VARCHAR(32)
+                  defaultValue: oldest
+                  constraints:
+                    nullable: false
+                  remarks: 设备超限处理策略：oldest/newest/all
+              - column:
+                  name: idle_timeout_minutes
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+                  remarks: 空闲超时时间（分钟，0 表示不限制）
+              - column:
+                  name: is_enabled
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+                  remarks: 是否启用
+              - column:
+                  name: created_at
+                  type: TIMESTAMP(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+                  remarks: 创建时间
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+                  remarks: 更新时间
+        - createIndex:
+            tableName: authn_device_policies
+            indexName: uk_authn_device_policies_tenant_device_type
+            unique: true
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: device_type

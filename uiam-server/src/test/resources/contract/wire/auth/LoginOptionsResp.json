@@ -1,0 +1,11 @@
+{
+  "app_name" : "appName",
+  "space_id" : "spaceId",
+  "connectors" : [ {
+    "type" : "type",
+    "mode" : "mode"
+  } ],
+  "passkey_enabled" : true,
+  "qr_enabled" : true,
+  "self_signup_enabled" : true
+}

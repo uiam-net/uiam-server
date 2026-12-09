@@ -1,0 +1,127 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 013-authn-registration-tokens-create
+      author: uiam
+      comment: >
+        RFC 7591 §3.3 初始访问令牌（Initial Access Token）表（S091）：
+        管理端为集成方签发一次性/限额注册令牌，DCR 端点凭 token hash 校验；
+        明文只在签发响应返回一次，落库只存 SHA-256 十六进制哈希。
+      changes:
+        - createTable:
+            tableName: authn_registration_tokens
+            remarks: 动态客户端注册初始访问令牌（RFC 7591）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 归属租户ID（动态注册产出的应用归属此租户）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+                  remarks: 令牌用途标签（如 "示例应用接入"）
+              - column:
+                  name: token_hash
+                  type: VARCHAR(64)
+                  remarks: 令牌哈希（SHA-256 十六进制，明文 rt- 令牌仅签发时返回一次）
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: allowed_scopes
+                  type: TEXT
+                  remarks: 允许申请的 scope 白名单（JSON 数组字符串，NULL=平台默认集 openid profile email offline_access）
+              - column:
+                  name: status
+                  type: SMALLINT
+                  remarks: 状态：1=有效, 0=已吊销
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: max_uses
+                  type: INT
+                  remarks: 最大使用次数（-1=不限）
+                  defaultValueNumeric: 10
+                  constraints:
+                    nullable: false
+              - column:
+                  name: use_count
+                  type: INT
+                  remarks: 已使用次数
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: DATETIME
+                  remarks: 过期时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 签发人ID
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  remarks: 创建时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  remarks: 更新时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: DATETIME
+                  remarks: 删除时间（软删除）
+        - createIndex:
+            tableName: authn_registration_tokens
+            indexName: idx_registration_tokens_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: authn_registration_tokens
+            indexName: idx_registration_tokens_status
+            columns:
+              - column:
+                  name: status

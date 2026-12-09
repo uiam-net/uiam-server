@@ -1,0 +1,23 @@
+{
+  "id" : "id",
+  "code" : "code",
+  "display_name" : "displayName",
+  "description" : "description",
+  "provider_type" : "providerType",
+  "grant_isolation_mode" : "grantIsolationMode",
+  "authorization_url" : "authorizationUrl",
+  "token_url" : "tokenUrl",
+  "revocation_url" : "revocationUrl",
+  "client_id" : "clientId",
+  "has_client_secret" : true,
+  "default_scopes" : [ "defaultScopes" ],
+  "allowed_redirect_uris" : [ "allowedRedirectUris" ],
+  "target_audience" : "targetAudience",
+  "pkce_enabled" : true,
+  "extra_params" : {
+    "sample_key" : "sample_value"
+  },
+  "status" : 1,
+  "created_at" : "2026-01-01T00:00:00Z",
+  "updated_at" : "2026-01-01T00:00:00Z"
+}

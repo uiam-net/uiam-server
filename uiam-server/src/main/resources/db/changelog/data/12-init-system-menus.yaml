@@ -1,0 +1,61 @@
+databaseChangeLog:
+  - changeSet:
+      id: data-system-menus-init-mysql
+      author: uiam
+      comment: 初始化系统级菜单（系统配置、系统运维，仅系统管理员可见）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_menus (id, type, label, label_en, icon, router, state, sort_order, parent_id, rule, is_visible, deleted_at, created_at, updated_at) VALUES
+              -- 系统配置（一级目录）
+              (50073341028995092, 1, '系统配置',     'System Config',         'SettingOutlined',       NULL,                       1, 8,    NULL, 'system:config:update',  1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995093, 2, '租户管理',     'Tenants',               '',                       '/system/tenant/tenants',   1, 1,    50073341028995092,   'system:tenant:view',   1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995094, 2, '空间管理',     'Spaces',                '',                       '/system/tenant/spaces',    1, 2,    50073341028995092,   'system:space:view',    1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 系统运维（一级目录）
+              (50073341028995095, 1, '系统运维',     'System',                'CloudServerOutlined',   NULL,                       1, 9,    NULL, 'system:monitor:view',  1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995096, 2, '系统信息',     'System Info',           '',                       '/system/info',             1, 1,    50073341028995095,   'system:monitor:view',  1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995097, 2, '系统配置',     'System Settings',       '',                       '/system/settings',         1, 2,    50073341028995095,   'system:config:update', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995098, 2, '菜单管理',     'Menus',                 '',                       '/system/menus',            1, 3,    50073341028995095,   'system:menu:view',     1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995100, 2, '系统监控',     'Monitor',               '',                       '/system/monitor',          1, 5,    50073341028995095,   'system:monitor:view',  1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995101, 2, '性能监控',     'Performance',           '',                       '/system/performance',      1, 6,    50073341028995095,   'system:monitor:view',  1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995102, 2, '缓存管理',     'Cache',                 '',                       '/system/cache',            1, 7,    50073341028995095,   'tenant:cache:view',    1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995103, 2, '会话管理',     'Sessions',              '',                       '/system/sessions',         1, 8,    50073341028995095,   'tenant:sessions:view',  1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995104, 2, '在线用户',     'Online Users',          '',                       '/system/online-users',     1, 9,    50073341028995095,   'tenant:online_users:view',1,NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995105, 2, '系统日志',     'System Logs',           '',                       '/system/logs',             1, 10,   50073341028995095,   'tenant:logs:view',1,NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 任务中心（job-center 2026-10-17：/sysv1/jobs 管理面入口）
+              (50073341028995115, 2, '任务中心',     'Job Center',            '',                       '/system/scheduled-tasks', 1, 11,   50073341028995095,   'system:job:update', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: data-system-menus-init-pg
+      author: uiam
+      comment: 初始化系统级菜单（系统配置、系统运维，仅系统管理员可见）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_menus (id, type, label, label_en, icon, router, state, sort_order, parent_id, rule, is_visible, deleted_at, created_at, updated_at) VALUES
+              -- 系统配置（一级目录）
+              (50073341028995092, 1, '系统配置',     'System Config',         'SettingOutlined',       NULL,                       1, 8,    NULL, 'system:config:update',  TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995093, 2, '租户管理',     'Tenants',               '',                       '/system/tenant/tenants',   1, 1,    50073341028995092,   'system:tenant:view',   TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995094, 2, '空间管理',     'Spaces',                '',                       '/system/tenant/spaces',    1, 2,    50073341028995092,   'system:space:view',    TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 系统运维（一级目录）
+              (50073341028995095, 1, '系统运维',     'System',                'CloudServerOutlined',   NULL,                       1, 9,    NULL, 'system:monitor:view',  TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995096, 2, '系统信息',     'System Info',           '',                       '/system/info',             1, 1,    50073341028995095,   'system:monitor:view',  TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995097, 2, '系统配置',     'System Settings',       '',                       '/system/settings',         1, 2,    50073341028995095,   'system:config:update', TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995098, 2, '菜单管理',     'Menus',                 '',                       '/system/menus',            1, 3,    50073341028995095,   'system:menu:view',     TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995100, 2, '系统监控',     'Monitor',               '',                       '/system/monitor',          1, 5,    50073341028995095,   'system:monitor:view',  TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995101, 2, '性能监控',     'Performance',           '',                       '/system/performance',      1, 6,    50073341028995095,   'system:monitor:view',  TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995102, 2, '缓存管理',     'Cache',                 '',                       '/system/cache',            1, 7,    50073341028995095,   'tenant:cache:view',    TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995103, 2, '会话管理',     'Sessions',              '',                       '/system/sessions',         1, 8,    50073341028995095,   'tenant:sessions:view',  TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995104, 2, '在线用户',     'Online Users',          '',                       '/system/online-users',     1, 9,    50073341028995095,   'tenant:online_users:view',TRUE,NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995105, 2, '系统日志',     'System Logs',           '',                       '/system/logs',             1, 10,   50073341028995095,   'tenant:logs:view',TRUE,NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 任务中心（job-center 2026-10-17：/sysv1/jobs 管理面入口）
+              (50073341028995115, 2, '任务中心',     'Job Center',            '',                       '/system/scheduled-tasks', 1, 11,   50073341028995095,   'system:job:update', TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;

@@ -1,0 +1,2 @@
+# jOOQ 生成产物不入 git，每次 build 重新生成
+src/main/jooq/

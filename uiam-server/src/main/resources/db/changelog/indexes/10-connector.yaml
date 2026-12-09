@@ -1,0 +1,10 @@
+databaseChangeLog:
+  # ================================================================================================
+  # 业务域 10: 连接器 — 社交登录/SSO 配置与绑定（依赖 02+03）
+  # ================================================================================================
+
+  - include:
+      file: db/changelog/migrations/10-connector/001-connector-configs-create.yaml
+
+  - include:
+      file: db/changelog/migrations/10-connector/002-connector-social-bindings-create.yaml

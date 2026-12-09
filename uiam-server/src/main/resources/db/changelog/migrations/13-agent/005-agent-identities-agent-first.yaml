@@ -1,0 +1,62 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-agent-identities-agent-first
+      author: uiam
+      comment: |
+        P1-A Agent-first 主体模型扩展（ADR-1 / ADR-2）。
+        - identity_agent_identities 新增 space_id（强制 Space 隔离）、autonomy_level（L0-L3 自主度分级）、
+          boundary_override（实例级只严不宽行为边界）、max_token_ttl_override（实例级更短 TTL 覆盖）；
+        - agent_templates 新增 default_autonomy_level（实例化默认自主度）。
+        全量采用便携 Liquibase change type，MySQL 与 PostgreSQL 双库兼容。
+      changes:
+        - addColumn:
+            tableName: identity_agent_identities
+            columns:
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  remarks: "所属 Space 内部 ID（0 仅兼容历史测试数据，新实例化强制写入真实 space_id）"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: autonomy_level
+                  type: varchar(24)
+                  defaultValue: "L1_SUPERVISED"
+                  remarks: "自主度分级：L0_READONLY / L1_SUPERVISED / L2_BOUNDED / L3_AUTONOMOUS"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: boundary_override
+                  type: text
+                  remarks: "JSON：实例级只严不宽行为边界覆盖（denied_actions/requires_approval_for/max_data_classification）"
+              - column:
+                  name: max_token_ttl_override
+                  type: INT
+                  remarks: "实例级最大 Access Token TTL 覆盖（秒，只能比模板更短）"
+        - addColumn:
+            tableName: agent_templates
+            columns:
+              - column:
+                  name: default_autonomy_level
+                  type: varchar(24)
+                  defaultValue: "L1_SUPERVISED"
+                  remarks: "实例化默认自主度分级：L0_READONLY / L1_SUPERVISED / L2_BOUNDED / L3_AUTONOMOUS"
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: identity_agent_identities
+            indexName: idx_agent_identities_tenant_space
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: space_id
+        - createIndex:
+            tableName: identity_agent_identities
+            indexName: idx_agent_identities_autonomy
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: autonomy_level

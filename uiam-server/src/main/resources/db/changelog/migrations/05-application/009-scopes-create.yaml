@@ -1,0 +1,102 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 009-scopes-create
+      author: uiam
+      comment: >
+        Scope 目录表：管理员在 /admv1/scopes 注册 scope（code/name/description/启停），
+        应用 allowed_scopes 只能引用目录内且启用的值。
+        tenant_id=0 承载平台级预置 scope（各租户可见可用，种子见 data/06-init-scopes.yaml）；
+        其余租户各自隔离。
+      changes:
+        - createTable:
+            tableName: uiam_scopes
+            remarks: Scope 目录（注册/启停/租户隔离）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  defaultValue: 0
+                  constraints:
+                    nullable: false
+                  remarks: 归属租户（0 = 平台级预置，各租户可见可用）
+              - column:
+                  name: code
+                  type: VARCHAR(100)
+                  remarks: Scope 代码（如 crm.read；tenant 内唯一）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+                  remarks: Scope 名称（展示用）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: VARCHAR(500)
+                  remarks: Scope 描述（语义/可调用 API 面）
+              - column:
+                  name: status
+                  type: SMALLINT
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+                  remarks: 1=启用 0=停用（停用后新应用引用被拒）
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: uiam_scopes
+            constraintName: uk_scopes_tenant_code
+            columnNames: tenant_id, code
+        - createIndex:
+            indexName: idx_scopes_tenant_status
+            tableName: uiam_scopes
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: status

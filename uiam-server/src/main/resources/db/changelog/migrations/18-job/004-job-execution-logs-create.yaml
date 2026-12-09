@@ -1,0 +1,161 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 004-job-execution-logs-create
+      author: uiam
+      comment: |
+        创建 job_execution_logs 表：执行历史正本（unilibs-job JobLogFrameworkService 落库）。
+        无 job_id 列——以 handler_name 为键（框架 jobId 在注册模型下无语义）。
+        触发来源列贯穿（trigger_source/triggered_by/request_uuid/biz_ref/instance_uuid），
+        手动触发与定时触发同源同表。success 插入态 false，终值由 updateJobLogResultAsync 写入
+        （在途/终态以 end_at 判别）。
+      changes:
+        - createTable:
+            tableName: job_execution_logs
+            remarks: 任务执行历史正本（含触发来源回链）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键（Snowflake）
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  remarks: 公开 ID（UUIDv7）
+                  defaultValueComputed: "${uuid.default}"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: handler_name
+                  type: VARCHAR(128)
+                  remarks: 执行器 bean 名
+                  constraints:
+                    nullable: false
+              - column:
+                  name: handler_param
+                  type: VARCHAR(512)
+                  remarks: 本次执行参数
+              - column:
+                  name: execute_index
+                  type: INT
+                  remarks: 第几次尝试（1 起，refire 重试递增）
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: begin_at
+                  type: TIMESTAMP(3)
+                  remarks: 开始时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: end_at
+                  type: TIMESTAMP(3)
+                  remarks: 结束时间（空 = 在途）
+              - column:
+                  name: duration_ms
+                  type: BIGINT
+                  remarks: 执行时长毫秒
+              - column:
+                  name: success
+                  type: BOOLEAN
+                  remarks: 是否成功（插入态 false，终值由 updateJobLogResultAsync 写入）
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: result
+                  type: CLOB
+                  remarks: 执行结果/异常摘要
+              - column:
+                  name: trigger_source
+                  type: VARCHAR(16)
+                  remarks: 触发来源（scheduled | manual）
+                  defaultValue: scheduled
+                  constraints:
+                    nullable: false
+              - column:
+                  name: triggered_by
+                  type: VARCHAR(64)
+                  remarks: 手动触发人（定时为空）
+              - column:
+                  name: request_uuid
+                  type: VARCHAR(36)
+                  remarks: 手动触发请求回链（job_trigger_requests.uuid，console 精确轮询键）
+              - column:
+                  name: biz_ref
+                  type: VARCHAR(128)
+                  remarks: 业务键盖章（定义 biz_ref=true 时 = param 原值，日志实现落库时回查定义盖章）
+              - column:
+                  name: instance_uuid
+                  type: VARCHAR(36)
+                  remarks: 任务实例回链（job_instances.uuid；裸执行为空）
+              - column:
+                  name: created_at
+                  type: TIMESTAMP(3)
+                  remarks: 创建时间
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP(3)
+                  remarks: 更新时间
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: job_execution_logs
+            indexName: uk_job_execution_logs_uuid
+            unique: true
+            columns:
+              - column:
+                  name: uuid
+        - createIndex:
+            tableName: job_execution_logs
+            indexName: idx_job_execution_logs_handler_begin
+            columns:
+              - column:
+                  name: handler_name
+              - column:
+                  name: begin_at
+        - createIndex:
+            tableName: job_execution_logs
+            indexName: idx_job_execution_logs_request_uuid
+            columns:
+              - column:
+                  name: request_uuid
+        - createIndex:
+            tableName: job_execution_logs
+            indexName: idx_job_execution_logs_instance_uuid
+            columns:
+              - column:
+                  name: instance_uuid
+        - createIndex:
+            tableName: job_execution_logs
+            indexName: idx_job_execution_logs_end
+            columns:
+              - column:
+                  name: end_at

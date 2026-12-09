@@ -1,0 +1,41 @@
+services:
+  uiam-server:
+    build:
+      context: ../../
+      dockerfile: scripts/docker/Dockerfile
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod,mysql
+      - MYSQL_URL=jdbc:mysql://mysql:3306/uiam_prod?useUnicode=true&characterEncoding=utf8&serverTimezone=GMT%2B8&useSSL=false&allowPublicKeyRetrieval=true
+      - MYSQL_USERNAME=root
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-localdev}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-localdev}
+    depends_on:
+      - mysql
+      - redis
+
+  mysql:
+    image: mysql:8.0.33
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_PASSWORD:-localdev}
+      - MYSQL_DATABASE=uiam_prod
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+  redis:
+    image: redis:7.0.12
+    # redis 镜像不读 REDIS_PASSWORD 环境变量，密码须经 requirepass 生效
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-localdev}"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+
+volumes:
+  mysql-data:
+  redis-data:

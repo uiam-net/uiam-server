@@ -1,0 +1,141 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 011-role-conflicts-create
+      author: uiam
+      comment: 创建角色互斥约束表 - RBAC2 职责分离（SSD 静态/DSD 动态）
+      changes:
+        - createTable:
+            tableName: authz_role_conflicts
+            remarks: 角色互斥约束表 - RBAC2 SoD（一行 = 一个无序角色对的互斥定义）
+            columns:
+              # === 核心标识 ===
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID（0=系统级全局约束，对所有租户生效）
+                  constraints:
+                    nullable: false
+
+              # === 互斥对 ===
+              - column:
+                  name: role_a_id
+                  type: BIGINT
+                  remarks: 角色 A 内部ID（应用层保证 role_a_id < role_b_id 规范序）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: role_b_id
+                  type: BIGINT
+                  remarks: 角色 B 内部ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: conflict_type
+                  type: VARCHAR(10)
+                  remarks: 约束类型：SSD-静态职责分离（分配时拒绝），DSD-动态职责分离（激活时过滤）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: VARCHAR(500)
+                  remarks: 约束说明（SoD 业务理由，审计用）
+              - column:
+                  name: enabled
+                  type: BOOLEAN
+                  remarks: 是否启用
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+
+              # === 审计字段 ===
+              # 本表删除为硬删（约束定义是配置而非留痕记录，审计走 @Audited 事件；
+              # 且 uk_role_conflicts_pair 若保留软删行会永久占用角色对，管理员无法重建）
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  remarks: 创建时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  remarks: 更新时间
+                  constraints:
+                    nullable: false
+
+        # === 索引 ===
+        # 无序对唯一：同租户下同一角色对只允许一条约束（类型经 update 切换，不重复建对）
+        - createIndex:
+            tableName: authz_role_conflicts
+            indexName: uk_role_conflicts_pair
+            unique: true
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: role_a_id
+              - column:
+                  name: role_b_id
+        # 判定热路径：按租户 + 类型取启用约束（SSD 分配校验 / DSD 激活过滤）
+        - createIndex:
+            tableName: authz_role_conflicts
+            indexName: idx_role_conflicts_lookup
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: conflict_type
+              - column:
+                  name: enabled
+
+      rollback:
+        - dropIndex:
+            tableName: authz_role_conflicts
+            indexName: idx_role_conflicts_lookup
+        - dropIndex:
+            tableName: authz_role_conflicts
+            indexName: uk_role_conflicts_pair
+        - dropTable:
+            tableName: authz_role_conflicts

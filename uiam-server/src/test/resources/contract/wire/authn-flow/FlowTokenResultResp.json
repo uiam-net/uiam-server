@@ -1,0 +1,18 @@
+{
+  "access_token" : "accessToken",
+  "refresh_token" : "refreshToken",
+  "token_type" : "tokenType",
+  "expires_in" : 1,
+  "user" : {
+    "user_id" : "userId",
+    "username" : "username",
+    "nickname" : "nickname",
+    "email" : "email",
+    "phone" : "phone",
+    "avatar" : "avatar",
+    "tenant_id" : "tenantId",
+    "tenant_code" : "tenantCode",
+    "tenant_name" : "tenantName",
+    "space_id" : "spaceId"
+  }
+}

@@ -1,0 +1,110 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 001-authn-flows-create
+      author: uiam
+      comment: 创建认证流程定义表
+      changes:
+        - createTable:
+            tableName: authn_flows
+            remarks: 认证流程（flow）定义表
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID（0=系统内置默认，跨租户共享）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slug
+                  type: VARCHAR(64)
+                  remarks: 流程标识（租户内唯一，如 default-authentication）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+                  remarks: 显示名
+              - column:
+                  name: designation
+                  type: VARCHAR(32)
+                  remarks: 用途分类（v1 仅 AUTHENTICATION）
+                  defaultValue: AUTHENTICATION
+                  constraints:
+                    nullable: false
+              - column:
+                  name: enabled
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: system
+                  type: BOOLEAN
+                  remarks: 内置流程不可删除
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: VARCHAR(255)
+                  remarks: 描述
+              - column:
+                  name: created_by
+                  type: BIGINT
+              - column:
+                  name: updated_by
+                  type: BIGINT
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: DATETIME
+                  remarks: 软删（null=有效）
+
+        - createIndex:
+            tableName: authn_flows
+            indexName: idx_authn_flows_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - addUniqueConstraint:
+            tableName: authn_flows
+            columnNames: tenant_id, slug
+            constraintName: uk_authn_flows_tenant_slug

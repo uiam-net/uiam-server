@@ -1,0 +1,182 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 002-roles-create
+      author: uiam
+      comment: 创建角色表 - P0 核心基础设施
+      changes:
+        - createTable:
+            tableName: authz_roles
+            remarks: 角色表 - RBAC权限模型
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: code
+                  type: VARCHAR(50)
+                  remarks: 角色代码（租户内唯一）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+                  remarks: 角色名称
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: VARCHAR(500)
+                  remarks: 角色描述
+              - column:
+                  name: type
+                  type: VARCHAR(20)
+                  remarks: 角色类型：system-系统内置，custom-自定义
+                  defaultValue: "custom"
+              - column:
+                  name: level
+                  type: INT
+                  remarks: 角色级别（数字越大权限越高，用于权限继承）
+                  defaultValueNumeric: 0
+              - column:
+                  name: is_builtin
+                  type: BOOLEAN
+                  remarks: 是否为内置角色（不可删除）
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: SMALLINT
+                  remarks: 状态：0-禁用，1-启用
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: all_permissions_scope
+                  type: VARCHAR(20)
+                  remarks: 权限范围：system-全部权限，tenant-租户+空间权限，space-空间权限，NULL-需要显式绑定
+                  defaultValue: NULL
+              - column:
+                  name: parent_role_id
+                  type: BIGINT
+                  remarks: 父角色内部ID（RBAC1 单父树；NULL=根角色；应用层防环+深度上限）
+              - column:
+                  name: max_members
+                  type: INT
+                  remarks: 角色持有主体数上限（RBAC2 基数约束；NULL=不限；只计直接分配 USER+MACHINE，组织/组继承不计入）
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+                  remarks: 删除人ID
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  remarks: 创建时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  remarks: 更新时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: DATETIME
+                  remarks: 删除时间
+        - createIndex:
+            tableName: authz_roles
+            indexName: idx_roles_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: authz_roles
+            indexName: idx_roles_code
+            columns:
+              - column:
+                  name: code
+        - createIndex:
+            tableName: authz_roles
+            indexName: idx_roles_type
+            columns:
+              - column:
+                  name: type
+        - createIndex:
+            tableName: authz_roles
+            indexName: idx_roles_level
+            columns:
+              - column:
+                  name: level
+        - createIndex:
+            tableName: authz_roles
+            indexName: idx_roles_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: authz_roles
+            indexName: idx_roles_all_permissions_scope
+            columns:
+              - column:
+                  name: all_permissions_scope
+        - createIndex:
+            tableName: authz_roles
+            indexName: idx_roles_deleted_at
+            columns:
+              - column:
+                  name: deleted_at
+        - createIndex:
+            tableName: authz_roles
+            indexName: idx_roles_parent_role_id
+            columns:
+              - column:
+                  name: parent_role_id
+        - addUniqueConstraint:
+            tableName: authz_roles
+            columnNames: tenant_id, code
+            constraintName: uk_roles_tenant_code

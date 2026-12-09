@@ -1,0 +1,170 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 012-identity-source-bindings-create
+      author: uiam
+      comment: |
+        legacy ERP sidecar bridge：创建 identity_source_bindings 表（身份源实体绑定）。
+        ERP 外部实体（external_id）与 UIAM 内部实体（internal_id）的映射簿记：
+        entity_type 区分 user/dept/role 等实体族；managed_by_source 标记主权在源端；
+        pending_parent_external_id / pending_leader_external_id 缓存接管前待解析的上级外键。
+      changes:
+        - createTable:
+            tableName: identity_source_bindings
+            remarks: 身份源实体绑定表 - ERP 外部实体与 UIAM 内部实体的映射（桥接域）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID（Snowflake）
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 所属租户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  remarks: 所属空间ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: source_id
+                  type: BIGINT
+                  remarks: 身份源ID（identity_identity_sources.id）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: entity_type
+                  type: VARCHAR(24)
+                  remarks: 实体类型：user/dept/role 等
+                  constraints:
+                    nullable: false
+              - column:
+                  name: external_id
+                  type: VARCHAR(255)
+                  remarks: ERP 侧外部实体标识
+                  constraints:
+                    nullable: false
+              - column:
+                  name: internal_id
+                  type: BIGINT
+                  remarks: UIAM 侧内部实体ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: managed_by_source
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  remarks: 是否由源端托管（erp_master 下为 true）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: payload_hash
+                  type: VARCHAR(64)
+                  remarks: 最近一次同步负载哈希（变更检测）
+              - column:
+                  name: pending_parent_external_id
+                  type: VARCHAR(255)
+                  remarks: 待解析的外部上级标识（接管/重建路径）
+              - column:
+                  name: pending_leader_external_id
+                  type: VARCHAR(255)
+                  remarks: 待解析的外部主管标识（接管/重建路径）
+              - column:
+                  name: last_synced_at
+                  type: TIMESTAMP(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  remarks: 最近一次同步时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: created_at
+                  type: TIMESTAMP(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  remarks: 创建时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  remarks: 更新时间
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: identity_source_bindings
+            indexName: uk_source_bindings_t_s_e_ext
+            unique: true
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: source_id
+              - column:
+                  name: entity_type
+              - column:
+                  name: external_id
+        - createIndex:
+            tableName: identity_source_bindings
+            indexName: uk_identity_source_bindings_uuid
+            unique: true
+            columns:
+              - column:
+                  name: uuid
+        - createIndex:
+            tableName: identity_source_bindings
+            indexName: idx_source_bindings_internal
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: entity_type
+              - column:
+                  name: internal_id
+        - createIndex:
+            tableName: identity_source_bindings
+            indexName: idx_source_bindings_source
+            columns:
+              - column:
+                  name: source_id
+              - column:
+                  name: entity_type

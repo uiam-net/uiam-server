@@ -1,0 +1,177 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 001-job-definitions-create
+      author: uiam
+      comment: |
+        创建 job_definitions 表：任务定义正本（调度/重试/日志策略的配置真相）。
+        平台级表（无 tenant_id，刻意不注册 TenantScopedTables，对齐 tenant_tenants/sys_logs 先例）。
+        种子行由 JobSeeder insert-if-absent 导入（created_by='seed'），console 手改永远赢；
+        handler_name = Spring bean 名 = Quartz JobKey，全局唯一。
+        见 uiam-job 模块 README。
+      changes:
+        - createTable:
+            tableName: job_definitions
+            remarks: 任务定义正本（调度/重试/日志策略的配置真相）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键（Snowflake）
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  remarks: 公开 ID（UUIDv7）
+                  defaultValueComputed: "${uuid.default}"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: display_name
+                  type: VARCHAR(128)
+                  remarks: console 展示名
+              - column:
+                  name: description
+                  type: VARCHAR(512)
+                  remarks: 任务说明
+              - column:
+                  name: handler_name
+                  type: VARCHAR(128)
+                  remarks: 执行器 bean 名（= Quartz JobKey，全局唯一；种子与 console 均按它判存在）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: kind
+                  type: VARCHAR(16)
+                  remarks: 调度类型（cron | interval）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: cron
+                  type: VARCHAR(64)
+                  remarks: Quartz cron 表达式（kind=cron 必填；入库前经 normalizeCron 归一）
+              - column:
+                  name: interval_ms
+                  type: BIGINT
+                  remarks: 固定间隔毫秒（kind=interval 必填）
+              - column:
+                  name: initial_delay_ms
+                  type: BIGINT
+                  remarks: interval 型首发延迟毫秒（可空 = 0）
+              - column:
+                  name: param
+                  type: VARCHAR(512)
+                  remarks: 默认执行参数（biz_ref=true 时即业务键原值）
+              - column:
+                  name: retry_count
+                  type: INT
+                  remarks: 失败重试次数
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: retry_interval_ms
+                  type: INT
+                  remarks: 重试间隔毫秒
+                  defaultValueNumeric: 1000
+                  constraints:
+                    nullable: false
+              - column:
+                  name: trigger_policy
+                  type: VARCHAR(16)
+                  remarks: 触发策略（scheduled=进调度器；manual_only=仅手动触发）
+                  defaultValue: scheduled
+                  constraints:
+                    nullable: false
+              - column:
+                  name: enabled
+                  type: BOOLEAN
+                  remarks: 运行级启停（false=从调度器移除，定义保留；与 handler bean 装配开关两层）
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: log_policy
+                  type: VARCHAR(16)
+                  remarks: 日志策略（all=每次执行都记；failures_only=仅失败记，高频任务降噪）
+                  defaultValue: all
+                  constraints:
+                    nullable: false
+              - column:
+                  name: biz_ref
+                  type: BOOLEAN
+                  remarks: param 是否即业务键（true 时执行日志 biz_ref 列盖章 param 原值，供域中介过滤）
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: domain_tag
+                  type: VARCHAR(32)
+                  remarks: 域标签（tenant/authn/security/...，无外键，console 分组过滤用）
+              - column:
+                  name: next_fire_at
+                  type: TIMESTAMP(3)
+                  remarks: 下次触发时间（reconciler 回写的展示投影，非正本；manual_only 恒空）
+              - column:
+                  name: created_by
+                  type: VARCHAR(64)
+                  remarks: 创建者（'seed'=种子行；console 建的为操作人标识）
+              - column:
+                  name: updated_by
+                  type: VARCHAR(64)
+                  remarks: 最近修改者标识
+              - column:
+                  name: created_at
+                  type: TIMESTAMP(3)
+                  remarks: 创建时间
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP(3)
+                  remarks: 更新时间
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: job_definitions
+            indexName: uk_job_definitions_uuid
+            unique: true
+            columns:
+              - column:
+                  name: uuid
+        - createIndex:
+            tableName: job_definitions
+            indexName: uk_job_definitions_handler_name
+            unique: true
+            columns:
+              - column:
+                  name: handler_name
+        - createIndex:
+            tableName: job_definitions
+            indexName: idx_job_definitions_domain_tag
+            columns:
+              - column:
+                  name: domain_tag

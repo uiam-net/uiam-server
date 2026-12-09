@@ -1,0 +1,40 @@
+databaseChangeLog:
+  # ================================================================================================
+  # 业务域 08: 账号安全 — 登录尝试/MFA/设备/WebAuthn/一次性令牌/密码历史/告警/风险画像（依赖 03）
+  # ================================================================================================
+
+  - include:
+      file: db/changelog/migrations/08-security/001-login-attempts-create.yaml
+
+  - include:
+      file: db/changelog/migrations/08-security/002-mfa-credentials-create.yaml
+
+  - include:
+      file: db/changelog/migrations/08-security/003-device-policies-create.yaml
+
+  - include:
+      file: db/changelog/migrations/08-security/004-user-devices-create.yaml
+
+  - include:
+      file: db/changelog/migrations/08-security/005-webauthn-credentials-create.yaml
+
+  - include:
+      file: db/changelog/migrations/08-security/006-webauthn-challenges-create.yaml
+
+  - include:
+      file: db/changelog/migrations/08-security/007-one-time-tokens-create.yaml
+
+  - include:
+      file: db/changelog/migrations/08-security/008-password-histories-create.yaml
+
+  - include:
+      file: db/changelog/migrations/08-security/009-security-alerts-create.yaml
+
+  - include:
+      file: db/changelog/migrations/08-security/010-risk-profiles-create.yaml
+
+  - include:
+      file: db/changelog/migrations/08-security/011-risk-labels-create.yaml
+
+  - include:
+      file: db/changelog/migrations/08-security/012-departure-signals-create.yaml

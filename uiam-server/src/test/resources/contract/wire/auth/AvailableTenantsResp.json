@@ -1,0 +1,10 @@
+{
+  "identifier" : "identifier",
+  "tenants" : [ {
+    "id" : "id",
+    "code" : "code",
+    "name" : "name",
+    "logo" : "logo"
+  } ],
+  "count" : 1
+}

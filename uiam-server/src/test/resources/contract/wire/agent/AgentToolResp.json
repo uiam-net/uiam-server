@@ -1,0 +1,10 @@
+{
+  "id" : "id",
+  "name" : "name",
+  "display_name" : "displayName",
+  "description" : "description",
+  "input_schema" : "inputSchema",
+  "handler_type" : "handlerType",
+  "required_permission" : "requiredPermission",
+  "status" : 1
+}

@@ -1,0 +1,47 @@
+databaseChangeLog:
+  - changeSet:
+      id: data-tenant-menus-init-mysql
+      author: uiam
+      comment: 初始化租户级菜单（空间配置、租户配置及其子菜单）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_menus (id, type, label, label_en, icon, router, state, sort_order, parent_id, rule, is_visible, deleted_at, created_at, updated_at) VALUES
+              -- 空间配置（一级目录）
+              (50073341028995106, 1, '空间配置',     'Space Settings',        'SettingOutlined',       '/tenant',                1, 6,    NULL, 'tenant:settings:view',  1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995107, 2, '连接器管理',   'Connector Management',  'ApiOutlined',           '/tenant/connectors',     1, 1,    50073341028995106,   'space:connector:view',  1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995108, 2, '在线用户',     'Online Users',          'LockOutlined',          '/tenant/online-users',   1, 3,    50073341028995106,   'tenant:online_users:view',1,NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995109, 2, '会话管理',     'Session Management',    'LockOutlined',          '/tenant/sessions',       1, 4,    50073341028995106,   'tenant:sessions:view',  1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995110, 2, '权限管理',     'Permission Management', 'KeyOutlined',           '/tenant/permissions',    1, 5,    50073341028995106,   'tenant:permissions:view',1,NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 租户配置（一级目录）
+              (50073341028995111, 1, '租户配置',     'Tenant Settings',       'TeamOutlined',          '/tenant/settings',       1, 7,    NULL, 'tenant:settings:view',  1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995112, 2, '租户设置',     'Tenant Settings',       '',                      '/tenant/settings',       1, 1,    50073341028995111,   'tenant:settings:view',  1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995113, 2, '空间管理',     'Space Management',      '',                      '/tenant/spaces',         1, 2,    50073341028995111,   'tenant:space:view',    1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: data-tenant-menus-init-pg
+      author: uiam
+      comment: 初始化租户级菜单（空间配置、租户配置及其子菜单）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_menus (id, type, label, label_en, icon, router, state, sort_order, parent_id, rule, is_visible, deleted_at, created_at, updated_at) VALUES
+              -- 空间配置（一级目录）
+              (50073341028995106, 1, '空间配置',     'Space Settings',        'SettingOutlined',       '/tenant',                1, 6,    NULL, 'tenant:settings:view',  TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995107, 2, '连接器管理',   'Connector Management',  'ApiOutlined',           '/tenant/connectors',     1, 1,    50073341028995106,   'space:connector:view',  TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995108, 2, '在线用户',     'Online Users',          'LockOutlined',          '/tenant/online-users',   1, 3,    50073341028995106,   'tenant:online_users:view',TRUE,NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995109, 2, '会话管理',     'Session Management',    'LockOutlined',          '/tenant/sessions',       1, 4,    50073341028995106,   'tenant:sessions:view',  TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995110, 2, '权限管理',     'Permission Management', 'KeyOutlined',           '/tenant/permissions',    1, 5,    50073341028995106,   'tenant:permissions:view',TRUE,NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 租户配置（一级目录）
+              (50073341028995111, 1, '租户配置',     'Tenant Settings',       'TeamOutlined',          '/tenant/settings',       1, 7,    NULL, 'tenant:settings:view',  TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995112, 2, '租户设置',     'Tenant Settings',       '',                      '/tenant/settings',       1, 1,    50073341028995111,   'tenant:settings:view',  TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995113, 2, '空间管理',     'Space Management',      '',                      '/tenant/spaces',         1, 2,    50073341028995111,   'tenant:space:view',    TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;

@@ -1,0 +1,38 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 005-tenant-quota-agents
+      author: uiam
+      comment: |
+        tenant_tenants 扩列 quota_agents（P6 数字员工配额）。
+        defaultValueNumeric + not null 对存量行回填 -1（无限制），双库一致。
+      changes:
+        - addColumn:
+            tableName: tenant_tenants
+            columns:
+              - column:
+                  name: quota_agents
+                  type: INT
+                  remarks: 数字员工配额（-1表示无限制）
+                  defaultValueNumeric: -1
+                  constraints:
+                    nullable: false

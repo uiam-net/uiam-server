@@ -1,0 +1,113 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 002-job-trigger-requests-create
+      author: uiam
+      comment: |
+        创建 job_trigger_requests 表：手动触发请求通道。
+        console 提交 → reconciler 秒级消费触发并回写 status（pending|done|failed），
+        行保留作审计（谁在几点点的）。执行记录经 request_uuid 回链本表。
+      changes:
+        - createTable:
+            tableName: job_trigger_requests
+            remarks: 手动触发请求通道（console 提交 → reconciler 消费回写，行保留作审计）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键（Snowflake）
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  remarks: 公开 ID（UUIDv7，console 轮询执行记录的回链键）
+                  defaultValueComputed: "${uuid.default}"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: handler_name
+                  type: VARCHAR(128)
+                  remarks: 目标执行器 bean 名
+                  constraints:
+                    nullable: false
+              - column:
+                  name: param_override
+                  type: VARCHAR(512)
+                  remarks: 参数覆盖（空 = 用定义默认 param）
+              - column:
+                  name: requested_by
+                  type: VARCHAR(64)
+                  remarks: 提交人标识
+                  constraints:
+                    nullable: false
+              - column:
+                  name: requested_at
+                  type: TIMESTAMP(3)
+                  remarks: 提交时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: picked_at
+                  type: TIMESTAMP(3)
+                  remarks: reconciler 消费时间
+              - column:
+                  name: status
+                  type: VARCHAR(16)
+                  remarks: 状态（pending | done | failed）
+                  defaultValue: pending
+                  constraints:
+                    nullable: false
+              - column:
+                  name: fail_reason
+                  type: VARCHAR(512)
+                  remarks: 受理失败原因（handler 缺席/定义停用等）
+              - column:
+                  name: created_at
+                  type: TIMESTAMP(3)
+                  remarks: 创建时间
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP(3)
+                  remarks: 更新时间
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: job_trigger_requests
+            indexName: uk_job_trigger_requests_uuid
+            unique: true
+            columns:
+              - column:
+                  name: uuid
+        - createIndex:
+            tableName: job_trigger_requests
+            indexName: idx_job_trigger_requests_status
+            columns:
+              - column:
+                  name: status
+              - column:
+                  name: requested_at

@@ -1,0 +1,48 @@
+{
+  "agent" : {
+    "id" : "id",
+    "agent_code" : "agentCode",
+    "display_name" : "displayName",
+    "description" : "description",
+    "lifecycle_status" : "lifecycleStatus",
+    "aic" : {
+      "aic" : "aic",
+      "status" : "status"
+    },
+    "template" : {
+      "uuid" : "uuid",
+      "code" : "code",
+      "name" : "name",
+      "version" : "version"
+    },
+    "application_id" : "applicationId",
+    "owner" : {
+      "team" : {
+        "uuid" : "uuid",
+        "name" : "name"
+      },
+      "user" : {
+        "uuid" : "uuid",
+        "username" : "username"
+      }
+    },
+    "allow_delegation" : true,
+    "max_delegation_depth" : 1,
+    "external_agent" : {
+      "system" : "system",
+      "id" : "id"
+    },
+    "source" : "source",
+    "last_reviewed_at" : "2026-01-01T00:00:00Z",
+    "created_at" : "2026-01-01T00:00:00Z",
+    "tenant_id" : "tenantId",
+    "space_id" : "spaceId",
+    "autonomy_level" : "autonomyLevel",
+    "effective_boundary" : {
+      "sample_key" : "sample_value"
+    },
+    "effective_max_token_ttl_seconds" : 1
+  },
+  "client_id" : "clientId",
+  "client_secret" : "clientSecret"
+}

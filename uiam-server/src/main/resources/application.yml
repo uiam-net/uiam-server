@@ -1,0 +1,400 @@
+server:
+  port: ${SERVER_PORT:8081}
+  # 反代/网关场景的 X-Forwarded-* 头处理。默认 none = 与存量行为一致（忽略转发头，
+  # 直连部署不可被伪造的 X-Forwarded-Proto/Host 欺骗）；嵌入式部署经部署 overlay 注入
+  # SERVER_FORWARD_HEADERS_STRATEGY=framework（ForwardedHeaderFilter 兜底，OIDC
+  # callback / 出站绝对 URL 拼接依赖该策略生效）
+  forward-headers-strategy: ${SERVER_FORWARD_HEADERS_STRATEGY:none}
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: uiam-server
+
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev,pg}
+
+  # 本地开发密钥等敏感值走 git-ignored 的 .env（.gitignore 已忽略；文件不存在时静默跳过）。
+  # 注意：.env 经 config import 加载后是普通属性源（无环境变量宽松映射），须写点分属性名，
+  # 如 uiam.crypto.master-key=…；真实环境变量（大写下划线名）优先级仍高于 .env。
+  config:
+    import: optional:file:.env[.properties]
+
+  # Spring Boot 4.x 配置
+  main:
+    allow-circular-references: true
+    allow-bean-definition-overriding: true
+
+  # Jackson 配置
+  jackson:
+    # 使用下划线命名策略（snake_case）
+    property-naming-strategy: SNAKE_CASE
+    # 序化 null 值（前端需要 parent_id 和 rule 字段，即使是 null）
+    default-property-inclusion: always
+    # 时间格式化
+    time-zone: GMT+8
+    date-format: yyyy-MM-dd HH:mm:ss
+
+  # 缓存配置 - 使用 Redis
+  cache:
+    type: redis
+    redis:
+      time-to-live: 3600000  # 1小时 (毫秒)
+
+  # 数据源配置（driver/url/username/password 由数据库 Profile 提供：mysql / pg）
+  datasource:
+    hikari:
+      pool-name: UiamHikariPool
+      register-mbeans: false
+      minimum-idle: 5
+      maximum-pool-size: 20
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      connection-test-query: SELECT 1
+
+  # Liquibase 数据库迁移配置
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    drop-first: false  # 改为 false，避免每次启动删除数据
+    contexts: dev
+    # liquibase-schema 由数据库 Profile 提供（MySQL=数据库名, PG=schema名）
+    # 自定义 Liquibase 元数据表名称
+    database-change-log-table: DATABASECHANGELOG
+    database-change-log-lock-table: DATABASECHANGELOGLOCK
+    # 清除 checksum 校验（开发环境，修改迁移文件后需要）
+    clear-checksums: true
+    # 禁用 checksum 校验（开发环境）
+    parameters:
+      liquibase.secureMode: off
+      liquibase.updateNullChecksums: true
+
+  # Quartz（任务中心 job-center）：memory JobStore 起步——调度元数据正本在
+  # job_definitions 表，reconciler 每轮差分重建，重启从 DB 重放；
+  # 集群化只改配置切 jdbc jobStore（D9 同款取舍，代码不动）
+  quartz:
+    job-store-type: memory
+    scheduler-name: uiam-job-scheduler
+    properties:
+      org.quartz.threadPool.threadCount: "1"
+
+  # Redis 配置
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:13101}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+      timeout: 10000ms
+      lettuce:
+        pool:
+          max-active: 20
+          max-idle: 10
+          min-idle: 5
+          max-wait: -1ms
+
+# UIAM 业务配置
+uiam:
+  # 任务中心（job-center 2026-10-17）：job_definitions 是任务定义正本，
+  # reconciler 每轮把 DB 期望态差分进 Quartz（console 改动秒级生效，重启不丢）
+  job:
+    reconcile:
+      # 引导件装配门（seeder + reconciler）；单实例假设，多实例部署需先切 Quartz jdbc 集群
+      enabled: ${UIAM_JOB_RECONCILE_ENABLED:true}
+      # 对账轮询周期（毫秒）
+      poll-ms: ${UIAM_JOB_RECONCILE_POLL_MS:3000}
+    archive:
+      # 执行日志保留天数（保留期外已结束行每日 05:00 搬归档表）
+      retention-days: ${UIAM_JOB_ARCHIVE_RETENTION_DAYS:30}
+      # 归档单批行数上限（单批单事务）
+      batch-size: ${UIAM_JOB_ARCHIVE_BATCH_SIZE:5000}
+    alerts:
+      # 任务失败告警总开关（结构化 ERROR 日志 + uiam.job.execution.failure 指标，5 分钟去抖）
+      enabled: ${UIAM_JOB_ALERTS_ENABLED:true}
+
+  # 租户解析配置
+  tenant:
+    resolver:
+      base-domain: ${UIAM_TENANT_BASE_DOMAIN:uiam.net}
+      console-suffix: ".console"
+      query-param-enabled: true  # 开发环境开启，生产环境建议关闭
+    # 租户隔离查询过滤器（P0 多租户中心化过滤方案）
+    # jOOQ VisitListener：检测对租户隔离表的查询是否带 tenant_id 谓词
+    # mode:
+    #   DETECT_LOG    — 仅记 warn 日志，不阻断（默认，安全灰度）
+    #   DETECT_THROW  — fail-closed，违规查询抛 TenantFilterViolationException (403)
+    #   DISABLED      — 完全关闭
+    # 生产建议：S3 修复全部调用点并验证后，切到 DETECT_THROW
+    filter:
+      enabled: ${UIAM_TENANT_FILTER_ENABLED:true}
+      mode: ${UIAM_TENANT_FILTER_MODE:DETECT_LOG}
+
+  # 数据库配置
+  database:
+    # 表前缀配置（已废弃，表名直接使用业务模块前缀）
+    table-prefix: ""
+
+  # 全局 ID 生成配置
+  id:
+    worker-id: ${UIAM_ID_WORKER_ID:1}
+    epoch: ${UIAM_ID_EPOCH:2026-01-01T00:00:00Z}
+    backfill-enabled: ${UIAM_UUID_BACKFILL_ENABLED:false}
+    backfill-batch-size: ${UIAM_UUID_BACKFILL_BATCH_SIZE:500}
+
+  # 自定义字段配置
+  custom-field:
+    # 标签迁移：启动时把 identity_tags 旧标签迁移为 LABEL 自定义字段（幂等可重跑；
+    # 旧标签表保留一版，drop 待下一版本）
+    tag-migration:
+      enabled: ${UIAM_CUSTOM_FIELD_TAG_MIGRATION_ENABLED:true}
+
+  # 安全配置（合并）
+  security:
+    # 权限码门禁开关（permission-gate P12）：开启后 @RequiresPermission 由唯一执行切面
+    # PermissionAspect 生效（超管绕过 + DB 权限集 + 多模型路由）。2026-10-04 默认开启
+    # （前置：PermissionContext 类别收窄修复 + 内置角色权限矩阵种子，双库真实迁移验证）；
+    # 误伤时回滚：env 覆盖 UIAM_SECURITY_PERMISSION_GATE_ENABLED=false，或改回 false。
+    permission-gate:
+      enabled: true
+    # 登录位置异常检测（login-anomaly P11）：新 IP / 异地首次登录 → abnormal_location 告警
+    login-anomaly:
+      enabled: true
+    # 特权变更异常检测（privilege-anomaly P15）：自授权/高频授权/深夜授权 → privilege_escalation 告警
+    privilege-anomaly:
+      enabled: true
+    # 账号异常检测（account-anomaly S3）：MFA 移除/高频安全变更/深夜变更 → account_anomaly 告警
+    account-anomaly:
+      enabled: true
+    # 设备管理：空闲设备会话清理保留天数（deviceSessionCleanupJobHandler 每日 03:20，
+    # 任务中心 param 可按次覆盖）
+    device:
+      cleanup-retention-days: ${UIAM_SECURITY_DEVICE_CLEANUP_RETENTION_DAYS:180}
+    # 成员风险画像（employee-risk-profiling P16）：登录信号评分/画像/标签/危险权限组合
+    risk-profiling:
+      enabled: true
+    # API 使用埋点（api-usage-tracking S2）：观察型采集成员×端点使用事实（模板化路径，
+    # 节流采样），为僵尸权限分析/角色挖掘/访问审查积累数据地基；不影响任何放行行为
+    api-usage:
+      enabled: ${UIAM_AUTHZ_API_USAGE_ENABLED:true}
+      # 每 (成员,方法,路径) 采样窗口秒数——休眠分析以 90 天为窗，1 小时粒度足够
+      throttle-seconds: ${UIAM_AUTHZ_API_USAGE_THROTTLE_SECONDS:3600}
+      # 采集路径前缀白名单（逗号分隔），白名单外不采集
+      path-prefixes: ${UIAM_AUTHZ_API_USAGE_PATH_PREFIXES:/admv1,/sysv1,/v1,/mcp}
+    # CORS 跨域配置（078：由 SecurityConfig 的 CorsProperties 消费；为空时启动失败，禁止隐式通配）
+    cors:
+      enabled: true
+      # 开发环境本地前端域名；生产经 UIAM_CORS_ALLOWED_ORIGINS 注入正式域名（逗号分隔）
+      allowed-origins: ${UIAM_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3003}
+      allowed-methods: ${UIAM_CORS_ALLOWED_METHODS:*}
+      allowed-headers: ${UIAM_CORS_ALLOWED_HEADERS:*}
+      allow-credentials: ${UIAM_CORS_ALLOW_CREDENTIALS:false}
+    # 公开端点扩展清单（015：由 SecurityConfig 的 PublicPathsProperties 消费；只增不减，
+    # 代码基线（登录/OIDC/health/docs）之外部署级追加匿名放行路径，默认空 = 不追加）
+    public-paths:
+      additional-paths: ${UIAM_SECURITY_ADDITIONAL_PUBLIC_PATHS:}
+
+    # 登录安全配置（072：此前写在 unilibs.web.login-security 下从未生效——前缀与字段名均不匹配）
+    login:
+      enable-max-attempts: true
+      max-attempts: ${UIAM_LOGIN_MAX_ATTEMPTS:5}
+      attempts-window-minutes: 15
+      lockout-minutes: ${UIAM_LOGIN_LOCKOUT_MINUTES:30}
+      enable-captcha: true
+      captcha-threshold: 3
+
+    # CSRF 配置（078：Bearer-only API 默认 ignore 合理；引入 Cookie 会话前必须切 session）
+    csrf:
+      enabled: true
+      mode: ignore
+      protected-paths:
+        - "/sysv1/**"
+        - "/admv1/**"
+      ignored-paths:
+        - "/v3/api-docs/**"
+        - "/swagger-ui/**"
+        - "/swagger-ui.html"
+        - "/scalar/**"
+        - "/doc.html"
+        - "/webjars/**"
+        - "/favicon.ico"
+        - "/error"
+        - "/v1/health"
+        - "/actuator/**"
+        - "/oidc/**"
+      token-header: "X-CSRF-TOKEN"
+
+  # 用户登录 Portal（无 SSR 独立前端）基地址
+  portal:
+    base-url: ${UIAM_PORTAL_BASE_URL:http://localhost:3003}
+
+  # 扫码确认登录（spec §6：QrLoginSessionService / QrClientIpResolver 消费）。
+  # 会话 TTL/限流阈值为代码常量；confirm-origin 可选覆盖二维码落地页前缀
+  # （如 https://login.example.com），为空时回退 uiam.portal.base-url，拼接 {origin}/qr-confirm#t={qrToken}；
+  # trusted-proxies 为可信代理 CIDR 清单（逗号分隔，默认空）：仅当请求 remoteAddr 命中清单时
+  # 才采信 X-Forwarded-For（取最右非可信地址），否则限流/审计一律用 remoteAddr
+  authn:
+    flow:
+      # 社交登录 OAuth 回调基地址（由 MethodChooserStageExecutor 消费）
+      social-callback-base-url: ${UIAM_SOCIAL_CALLBACK_BASE_URL:${OAUTH2_ISSUER_URL:http://localhost:8081}}
+    qr:
+      confirm-origin: ${UIAM_AUTHN_QR_CONFIRM_ORIGIN:}
+      trusted-proxies: ${UIAM_AUTHN_QR_TRUSTED_PROXIES:}
+    # Passkey 匿名端点限流（终审 F-3：PasskeyRateLimiter 消费）。
+    # assertion options 每次调用落一条挑战行（permitAll），按 IP 封顶灌表面；
+    # 复用上方 qr.trusted-proxies 的可信代理语义；<=0 显式关闭（不建议，仅排障用）
+    passkey:
+      assertion-rate-limit-per-minute: ${UIAM_AUTHN_PASSKEY_ASSERTION_RATE_LIMIT:10}
+
+  # OAuth2 授权服务器配置（084：此前写在 unilibs.oauth2 下为死配置——代码绑定前缀是 uiam.oauth2）
+  oauth2:
+    issuer-url: ${OAUTH2_ISSUER_URL:http://localhost:8081}
+    token-storage-type: ${OAUTH2_TOKEN_STORAGE_TYPE:jdbc}  # jdbc 或 redis（启动日志会打印实际生效模式）
+    jwk:
+      storage-type: ${OAUTH2_JWK_STORAGE_TYPE:database}  # database 或 file
+      key-id: ${OAUTH2_JWK_KEY_ID:uiam-default-key}
+      algorithm: RS256
+      key-size: 2048
+    # P5 安全闭环（代码默认值即下列值，按需取消注释覆盖）：
+    # delegation-max-ttl-seconds: 900   # token-exchange 客户端 access token TTL 上限（秒）
+    # force-pkce-auth-code: false       # 全局强制授权码流 PKCE（含机密客户端）；存量机密客户端迁移完授权码流后切 true
+
+    # RFC 7591 动态客户端注册（S091）：IAT 门槛注册恒可用（令牌经 /admv1/registration-tokens 签发）；
+    # 开放注册默认关，面向 Codex 等 DCR-only CLI 场景按部署开启（强制公共客户端+PKCE+scope 白名单）
+    dcr:
+      open-registration-enabled: ${DCR_OPEN_REGISTRATION_ENABLED:false}
+      # open-registration-tenant-code: demo          # 开放注册产出应用的归属租户 code（开启时必配）
+      # open-registration-allowed-scopes: [openid, profile, email, offline_access]
+      rate-limit-per-minute: 30                     # 注册端点每分钟每 IP 上限（<=0 关闭限流）
+
+  # OIDC 协议插件配置（OidcProtocolProperties 绑定，prefix uiam.protocol.oidc）。
+  # issuer-url 必须与 uiam.oauth2.issuer-url 同源：一个部署只应有一个 issuer，
+  # 否则授权服务器 metadata 与协议插件（OidcProtocolProvider 启动日志等）各说各话。
+  # 默认跟随 OAUTH2_ISSUER_URL；UIAM_PROTOCOL_OIDC_ISSUER_URL 作为显式逃生舱可单独覆盖
+  protocol:
+    oidc:
+      issuer-url: ${UIAM_PROTOCOL_OIDC_ISSUER_URL:${OAUTH2_ISSUER_URL:http://localhost:8081}}
+
+  # MCP 准入配置（P5 安全闭环，McpSecurityProperties 消费；代码默认值即下列值，按需取消注释覆盖）
+  mcp:
+    # token 的 aud 必须包含 resource-indicator；迁移窗口可临时 false，上线后必须 true。
+    # 注意：P5 仅 token-exchange 请求可携带 audience 参数进入 token——client_credentials /
+    # 授权码 token 暂无 audience 通道（RFC 8707 resource 参数路径在 P7 落地）。因此
+    # require-audience: true 时，机器 token 必须经 token exchange（audience=uiam-mcp）获取
+    # 才能调用 /mcp，直接用 client_credentials 等方式获取的会被拒（AUD_MISSING / AUD_MISMATCH）。
+    # require-audience: true
+    # resource-indicator: uiam-mcp
+    # aic-cache-ttl-seconds: 30   # AIC 状态查询缓存 TTL（秒），吊销按此窗口传播
+
+  # AI 能力（permission-description-ai P1：OpenAI 兼容协议，供应商由 base-url/model 决定）
+  ai:
+    llm:
+      # 总开关：false 时生成接口报 AI_NOT_CONFIGURED，console 隐藏入口
+      enabled: ${UIAM_AI_LLM_ENABLED:false}
+      base-url: ${UIAM_AI_LLM_BASE_URL:https://api.deepseek.com}
+      api-key: ${UIAM_AI_LLM_API_KEY:}
+      model: ${UIAM_AI_LLM_MODEL:deepseek-chat}
+      timeout-ms: ${UIAM_AI_LLM_TIMEOUT_MS:30000}
+      max-batch-size: ${UIAM_AI_LLM_MAX_BATCH_SIZE:10}
+      temperature: ${UIAM_AI_LLM_TEMPERATURE:0.3}
+
+  # 出站回调基地址（嵌入式模式 callback / webhook 等对外绝对 URL 的拼接基准；
+  # 空时由消费方回退 issuer-url / portal.base-url 等既有来源）
+  outbound:
+    public-base-url: ${UIAM_OUTBOUND_PUBLIC_BASE_URL:}
+
+  # 嵌入式单租户 headless 模式（opt-in，默认 false = 完整多租户形态，行为零变化）。
+  # 开启后由 EmbeddedModeProperties 启动期 fail-fast 校验并引导播种内置租户/管理员/
+  # 预置 broker 客户端：admin-password(8..100)、broker-client-secret(>=32)、webhook-url
+  # 配置时 webhook-secret(>=16) 缺失或弱强度一律拒绝启动；保留租户码 system 不可用。
+  # 嵌入式模式要求独占数据库：库内不得存在其他租户（EmbeddedBootstrapService 启动期
+  # 检测到任何非嵌入租户即拒绝启动；换租户码不会绕过，改配置前请先清库）。
+  embedded:
+    enabled: ${UIAM_EMBEDDED_ENABLED:false}
+    tenant-code: ${UIAM_TENANT_CODE:default}
+    tenant-name: ${UIAM_TENANT_NAME:Default Workspace}
+    admin-username: ${UIAM_EMBEDDED_ADMIN_USERNAME:${BOOTSTRAP_ADMIN_USERNAME:admin}}
+    admin-password: ${UIAM_EMBEDDED_ADMIN_PASSWORD:${BOOTSTRAP_ADMIN_PASSWORD:}}
+    broker-client-id: ${UIAM_CLIENT_ID:}
+    broker-client-secret: ${UIAM_CLIENT_SECRET:}
+    allowed-audiences: ${UIAM_EMBEDDED_ALLOWED_AUDIENCES:uiam-embedded}
+    webhook-url: ${UIAM_WEBHOOK_URL:}
+    webhook-secret: ${UIAM_WEBHOOK_SECRET:}
+
+# unilibs 框架配置
+# 078/084 清理：web.cors / web.csrf / web.login-security / oauth2 均为无消费方的死配置
+#（代码实际绑定 uiam.security.cors / uiam.security.csrf / uiam.security.login / uiam.oauth2），
+# 已迁移到上方 uiam: 段，此处不再保留误导性副本。
+unilibs:
+  web:
+    # 密码策略配置
+    password-policy:
+      min-length: 8
+      require-uppercase: true
+      require-lowercase: true
+      require-digit: true
+      require-special: false
+
+    # MFA 多因素认证配置
+    mfa:
+      enabled: true
+      type: TOTP
+
+  # 会话配置
+  session:
+    allow-multiple-sessions: true
+    max-sessions-per-user: 10
+
+# 可观测性（081/082）：health 分层探针（db/redis）+ Prometheus 抓取端点
+# 安全面：JwtAuthenticationFilter PUBLIC_PATHS 已放行 /actuator/health；prometheus 走内网抓取
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when-authorized
+  health:
+    redis:
+      enabled: true
+
+# 日志配置
+logging:
+  level:
+    root: INFO
+    net.uiam: DEBUG
+    org.springframework.security: DEBUG
+    # Liquibase 日志（便于调试数据库迁移）
+    liquibase: DEBUG
+    liquibase.changelog: DEBUG
+    liquibase.executor: DEBUG
+    liquibase.lockservice: DEBUG
+    liquibase.database: DEBUG
+    # Spring Boot Liquibase 自动配置
+    org.springframework.boot.autoconfigure.liquibase: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# ---------------------------------- OpenAPI 文档配置 (Spring Boot 4.x) ---------------------------------- #
+
+# SpringDoc 配置
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+    # 缓存 OpenAPI 文档（禁用以确保 customizer 被调用）
+    cache:
+      disabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    tags-sorter: alpha          # 按字母排序标签
+    operations-sorter: method   # 按 HTTP 方法排序操作
+    doc-expansion: none         # 默认折叠所有操作
+    display-request-duration: true
+  default-produces-media-type: application/json
+  default-consumes-media-type: application/json

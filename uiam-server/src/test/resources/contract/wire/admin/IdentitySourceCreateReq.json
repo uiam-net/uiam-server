@@ -1,0 +1,9 @@
+{
+  "name" : "name",
+  "type" : "type",
+  "code" : "code",
+  "config" : "config",
+  "space_uuid" : "spaceUuid",
+  "pass_through_auth_enabled" : true,
+  "writeback_enabled" : true
+}

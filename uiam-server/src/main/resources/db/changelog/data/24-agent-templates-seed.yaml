@@ -1,0 +1,82 @@
+databaseChangeLog:
+  # dbms property 与 migrations/13-agent/003-agent-templates-create.yaml 保持一致
+  # （uuid.type / uuid.default 双库分支；本文件 uuid 落固定字面量，属性块随文件自包含声明）。
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  # 首批系统内置 Agent 模板种子（tenant_id=0，全局共享，全租户可从其实例化）。
+  # 固定 id 取 9003000000000000xx 段（9003 = P6 Agent 模板种子段，避开既有种子 id 段）；
+  # uuid 为固定 UUIDv7 格式字面量（unix_ts_ms = 2026-09-06T00:00:00Z = 0x01a07403c800），
+  # 每行互异、跨环境一致。
+  # 风险等级判定：external-consumer=MEDIUM（面向外部消费/集成，接触面广）；
+  # customer-service=LOW（脚本化客服自动化，任务面窄、行为可预期）。
+  # created_at/updated_at 落列默认 CURRENT_TIMESTAMP(3)；created_by/updated_by/deleted_at 为 NULL（省略）。
+  - changeSet:
+      id: data-init-agent-templates-mysql
+      author: uiam
+      comment: 首批系统内置 Agent 模板种子（external-consumer/customer-service，tenant_id=0）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO agent_templates (
+                id, uuid, tenant_id, code, name, display_name, description, version,
+                role_ids, scopes, boundary, allow_delegation,
+                max_token_ttl_seconds, max_session_ttl_seconds, max_delegation_depth,
+                risk_level, status
+              ) VALUES
+                (900300000000000001, '01a07403-c800-7000-8000-000000000001', 0,
+                 'external-consumer', '外部消费型 Agent', '外部消费型 Agent（系统内置）',
+                 '面向外部系统消费/集成场景的 Agent 模板：外部 Agent 系统（如外部编排平台）经 external_agent_system/external_agent_id 登记对接，默认授予 openid/profile。',
+                 '1.0.0', '[]', '["openid","profile"]', '{}', 0, 900, 1800, 3, 'MEDIUM', 1),
+                (900300000000000002, '01a07403-c800-7000-8000-000000000002', 0,
+                 'customer-service', '客服型 Agent', '客服型 Agent（系统内置）',
+                 '客服数字员工模板：脚本化客服自动化，代表客服执行查询与应答类任务，任务面窄、行为可预期。',
+                 '1.0.0', '[]', '["openid","profile"]', '{}', 0, 900, 1800, 3, 'LOW', 1);
+
+  - changeSet:
+      id: data-init-agent-templates-pg
+      author: uiam
+      comment: 首批系统内置 Agent 模板种子（external-consumer/customer-service，tenant_id=0）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO agent_templates (
+                id, uuid, tenant_id, code, name, display_name, description, version,
+                role_ids, scopes, boundary, allow_delegation,
+                max_token_ttl_seconds, max_session_ttl_seconds, max_delegation_depth,
+                risk_level, status
+              ) VALUES
+                (900300000000000001, '01a07403-c800-7000-8000-000000000001', 0,
+                 'external-consumer', '外部消费型 Agent', '外部消费型 Agent（系统内置）',
+                 '面向外部系统消费/集成场景的 Agent 模板：外部 Agent 系统（如外部编排平台）经 external_agent_system/external_agent_id 登记对接，默认授予 openid/profile。',
+                 '1.0.0', '[]', '["openid","profile"]', '{}', 0, 900, 1800, 3, 'MEDIUM', 1),
+                (900300000000000002, '01a07403-c800-7000-8000-000000000002', 0,
+                 'customer-service', '客服型 Agent', '客服型 Agent（系统内置）',
+                 '客服数字员工模板：脚本化客服自动化，代表客服执行查询与应答类任务，任务面窄、行为可预期。',
+                 '1.0.0', '[]', '["openid","profile"]', '{}', 0, 900, 1800, 3, 'LOW', 1)
+              ON CONFLICT ON CONSTRAINT uk_agent_templates_tenant_code_version DO NOTHING;

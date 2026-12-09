@@ -1,0 +1,11 @@
+{
+  "total" : 1,
+  "updated" : 1,
+  "failed" : 1,
+  "items" : [ {
+    "permission_id" : "permissionId",
+    "code" : "code",
+    "status" : "status",
+    "message" : "message"
+  } ]
+}

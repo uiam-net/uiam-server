@@ -1,0 +1,119 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 004-tenant-settings-create
+      author: uiam
+      comment: 创建租户设置表（每租户一行，tenant_id 唯一）
+      changes:
+        - createTable:
+            tableName: tenant_settings
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: logo_url
+                  type: VARCHAR(512)
+              - column:
+                  name: description
+                  type: TEXT
+              - column:
+                  name: max_users
+                  type: INT
+                  defaultValueNumeric: 100
+              - column:
+                  name: max_spaces
+                  type: INT
+                  defaultValueNumeric: 10
+              - column:
+                  name: password_policy
+                  type: TEXT
+                  remarks: JSON格式存储密码策略
+              - column:
+                  name: mfa_enabled
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+              - column:
+                  name: mfa_type
+                  type: VARCHAR(20)
+                  remarks: TOTP, SMS, EMAIL
+              - column:
+                  name: notification_enabled
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+              - column:
+                  name: notification_email
+                  type: VARCHAR(255)
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+                  remarks: 删除人ID
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  defaultValueComputed: CURRENT_TIMESTAMP
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  defaultValueComputed: CURRENT_TIMESTAMP
+              - column:
+                  name: deleted_at
+                  type: DATETIME
+                  remarks: 删除时间
+        - addForeignKeyConstraint:
+            baseTableName: tenant_settings
+            baseColumnNames: tenant_id
+            referencedTableName: tenant_tenants
+            referencedColumnNames: id
+            constraintName: fk_tenant_settings_tenant
+            onDelete: CASCADE
+        - createIndex:
+            tableName: tenant_settings
+            indexName: idx_tenant_settings_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+            unique: true

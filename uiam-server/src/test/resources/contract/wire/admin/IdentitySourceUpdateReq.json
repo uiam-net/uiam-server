@@ -1,0 +1,8 @@
+{
+  "name" : "name",
+  "config" : "config",
+  "status" : 1,
+  "sync_enabled" : true,
+  "pass_through_auth_enabled" : true,
+  "writeback_enabled" : true
+}

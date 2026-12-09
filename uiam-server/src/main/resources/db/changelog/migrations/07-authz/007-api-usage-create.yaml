@@ -1,0 +1,122 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 007-api-usage-create
+      author: uiam
+      comment: 创建 API 使用记录表 - 观察型使用埋点（api-usage-tracking S2），权限映射读取时 join
+      changes:
+        - createTable:
+            tableName: authz_api_usage
+            remarks: API 使用记录表 - 成员×端点使用事实，僵尸权限分析/角色挖掘/访问审查证据的数据地基
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID（Snowflake）
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: membership_id
+                  type: BIGINT
+                  remarks: 成员关系ID（identity_memberships.id，请求主体）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: method
+                  type: VARCHAR(20)
+                  remarks: HTTP 方法（GET/POST/...）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: path
+                  type: VARCHAR(255)
+                  remarks: 模板化路径（数字/UUID 段替换为 {id}，如 /admv1/users/{id}）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: use_count
+                  type: BIGINT
+                  remarks: 采样命中计数（节流窗口内多次调用记 1 次，非精确调用数）
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: first_used_at
+                  type: DATETIME
+                  remarks: 首次使用时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_used_at
+                  type: DATETIME
+                  remarks: 最近使用时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  remarks: 创建时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  remarks: 更新时间
+                  constraints:
+                    nullable: false
+
+        # === 索引 ===
+        - createIndex:
+            tableName: authz_api_usage
+            indexName: idx_api_usage_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: authz_api_usage
+            indexName: idx_api_usage_membership_id
+            columns:
+              - column:
+                  name: membership_id
+        - createIndex:
+            tableName: authz_api_usage
+            indexName: idx_api_usage_path
+            columns:
+              - column:
+                  name: path
+        - addUniqueConstraint:
+            tableName: authz_api_usage
+            columnNames: tenant_id, membership_id, method, path
+            constraintName: uk_api_usage_tenant_member_endpoint

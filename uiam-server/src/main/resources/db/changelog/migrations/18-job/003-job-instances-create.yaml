@@ -1,0 +1,155 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 003-job-instances-create
+      author: uiam
+      comment: |
+        创建 job_instances 表：任务实例层（中心工单统一家）。
+        承接长任务/工单语义（kind + idem_key 唯一索引做幂等/防双跑，claimPending CAS 认领）。
+        tenant_id 为租户感知列：平台级任务为空、域任务必填——本表刻意不注册
+        TenantScopedTables（作用域由查询参数服务端过滤，对齐域中介模式）。
+      changes:
+        - createTable:
+            tableName: job_instances
+            remarks: 任务实例层（中心工单：状态/进度/幂等键/业务回链）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键（Snowflake）
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  remarks: 公开 ID（UUIDv7）
+                  defaultValueComputed: "${uuid.default}"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: kind
+                  type: VARCHAR(64)
+                  remarks: 实例种类（登记制，域词汇）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: handler_name
+                  type: VARCHAR(128)
+                  remarks: 关联执行器 bean 名（外部执行类为空）
+              - column:
+                  name: definition_uuid
+                  type: VARCHAR(36)
+                  remarks: 源任务定义 uuid（纯工单为空）
+              - column:
+                  name: status
+                  type: VARCHAR(16)
+                  remarks: 规范状态（pending | running | paused | succeeded | failed | canceled）
+                  defaultValue: pending
+                  constraints:
+                    nullable: false
+              - column:
+                  name: domain_status
+                  type: VARCHAR(32)
+                  remarks: 域词汇状态（console 副列，如 partial/dispatched）
+              - column:
+                  name: progress
+                  type: INT
+                  remarks: 进度百分比（0-100）
+              - column:
+                  name: message
+                  type: VARCHAR(512)
+                  remarks: 进度/结果摘要（终态回写原始异常摘要）
+              - column:
+                  name: idem_key
+                  type: VARCHAR(128)
+                  remarks: 幂等键（与 kind 联合唯一；PG 唯一索引 NULL 不冲突，按日覆盖/防双跑语义）
+              - column:
+                  name: biz_ref
+                  type: VARCHAR(128)
+                  remarks: 域业务载荷回链（planId/batchUuid 等）
+              - column:
+                  name: trigger_source
+                  type: VARCHAR(16)
+                  remarks: 触发来源（manual | scheduled | api | external）
+              - column:
+                  name: begin_at
+                  type: TIMESTAMP(3)
+                  remarks: 开始时间（claimPending/running 时惰性盖写）
+              - column:
+                  name: end_at
+                  type: TIMESTAMP(3)
+                  remarks: 结束时间（终态盖写）
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户 ID（租户感知列：平台级任务为空，域任务必填；非自动注入作用域）
+              - column:
+                  name: created_by
+                  type: VARCHAR(64)
+                  remarks: 创建者标识（域 API 提交人）
+              - column:
+                  name: created_at
+                  type: TIMESTAMP(3)
+                  remarks: 创建时间
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP(3)
+                  remarks: 更新时间
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: job_instances
+            indexName: uk_job_instances_uuid
+            unique: true
+            columns:
+              - column:
+                  name: uuid
+        - createIndex:
+            tableName: job_instances
+            indexName: uk_job_instances_kind_idem
+            unique: true
+            columns:
+              - column:
+                  name: kind
+              - column:
+                  name: idem_key
+        - createIndex:
+            tableName: job_instances
+            indexName: idx_job_instances_tenant_status
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: status
+        - createIndex:
+            tableName: job_instances
+            indexName: idx_job_instances_kind_begin
+            columns:
+              - column:
+                  name: kind
+              - column:
+                  name: begin_at

@@ -1,0 +1,10 @@
+{
+  "sub_token" : "subToken",
+  "parent_agent_uuid" : "parentAgentUuid",
+  "task_id" : "taskId",
+  "sub_agent_role" : "subAgentRole",
+  "granted_scopes" : [ "grantedScopes" ],
+  "delegation_mode" : "delegationMode",
+  "expires_in" : 1,
+  "expires_at" : "2026-01-01T00:00:00Z"
+}

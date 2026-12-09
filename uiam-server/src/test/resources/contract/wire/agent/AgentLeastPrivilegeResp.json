@@ -1,0 +1,8 @@
+{
+  "agent_id" : "agentId",
+  "agent_code" : "agentCode",
+  "current_autonomy_level" : "currentAutonomyLevel",
+  "recommended_autonomy_level" : "recommendedAutonomyLevel",
+  "unused_permissions" : [ "unusedPermissions" ],
+  "summary" : "summary"
+}

@@ -1,0 +1,13 @@
+{
+  "code" : "code",
+  "display_name" : "displayName",
+  "provider_type" : "providerType",
+  "resource_indicator" : "resourceIndicator",
+  "mcp_endpoint" : "mcpEndpoint",
+  "rest_base_url" : "restBaseUrl",
+  "identity_source_uuid" : "identitySourceUuid",
+  "allowed_client_trust_levels" : [ "allowedClientTrustLevels" ],
+  "allowed_scopes" : [ "allowedScopes" ],
+  "require_dpop" : true,
+  "create_pep_application" : true
+}

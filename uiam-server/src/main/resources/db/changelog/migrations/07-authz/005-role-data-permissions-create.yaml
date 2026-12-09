@@ -1,0 +1,117 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 005-role-data-permissions-create
+      author: uiam
+      comment: 创建数据权限表 - P0 核心基础设施
+      changes:
+        - createTable:
+            tableName: authz_role_data_permissions
+            remarks: 角色数据权限表 - 实现细粒度的数据权限控制
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 对外数据权限ID（UUID v7）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: role_id
+                  type: BIGINT
+                  remarks: 角色ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: resource_type
+                  type: VARCHAR(50)
+                  remarks: 资源类型（如：user, department等）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: scope_type
+                  type: VARCHAR(20)
+                  remarks: 数据范围类型：all-全部，self-本人，dept-本部门，dept_and_sub-本部门及子部门，custom-自定义
+                  constraints:
+                    nullable: false
+              - column:
+                  name: scope_value
+                  type: TEXT
+                  remarks: 范围值（JSON格式，根据scope_type不同存储不同数据）
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+                  remarks: 删除人ID
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  remarks: 创建时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  remarks: 更新时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: DATETIME
+                  remarks: 删除时间
+        - createIndex:
+            tableName: authz_role_data_permissions
+            indexName: idx_role_data_perms_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: authz_role_data_permissions
+            indexName: idx_role_data_perms_role_id
+            columns:
+              - column:
+                  name: role_id
+        - createIndex:
+            tableName: authz_role_data_permissions
+            indexName: idx_role_data_perms_resource_type
+            columns:
+              - column:
+                  name: resource_type

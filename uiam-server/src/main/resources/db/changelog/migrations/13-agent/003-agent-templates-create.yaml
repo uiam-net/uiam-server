@@ -1,0 +1,178 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 003-agent-templates-create
+      author: uiam
+      comment: |
+        创建 agent_templates 表（P6 Agent 主体模型：AI 服务定义）。
+        AgentTemplate = 权限包 + 行为边界 + 治理默认值，版本化；
+        tenant_id=0 为系统内置模板（全局共享），实例化时模板 role_ids/scopes/boundary
+        落到 authz_subject_roles、application allowed_scopes 与 agent 登记行。
+      changes:
+        - createTable:
+            tableName: agent_templates
+            remarks: AI 服务定义（AgentTemplate）：权限包 + 行为边界 + 治理默认值，版本化
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键（Snowflake）
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  remarks: 公开 ID（UUIDv7）
+                  defaultValueComputed: "${uuid.default}"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: "0=系统内置模板"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: code
+                  type: varchar(64)
+                  remarks: "业务编码（跨系统引用键；tenant_id=0 时全局唯一）"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(100)
+                  remarks: 模板名
+                  constraints:
+                    nullable: false
+              - column:
+                  name: display_name
+                  type: varchar(200)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: description
+                  type: text
+                  constraints:
+                    nullable: true
+              - column:
+                  name: version
+                  type: varchar(32)
+                  remarks: 语义化版本（如 1.2.0）
+                  defaultValue: "1.0.0"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: role_ids
+                  type: text
+                  remarks: "JSON 数组：模板绑定角色 id（实例化时写入 authz_subject_roles）"
+                  constraints:
+                    nullable: true
+              - column:
+                  name: scopes
+                  type: text
+                  remarks: "JSON 数组：实例化 application 的 allowed_scopes（裁决 R3）"
+                  constraints:
+                    nullable: true
+              - column:
+                  name: boundary
+                  type: text
+                  remarks: "JSON：denied_actions/requires_approval_for/max_data_classification"
+                  constraints:
+                    nullable: true
+              - column:
+                  name: allow_delegation
+                  type: smallint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: max_token_ttl_seconds
+                  type: INT
+                  defaultValueNumeric: 900
+                  constraints:
+                    nullable: true
+              - column:
+                  name: max_session_ttl_seconds
+                  type: INT
+                  defaultValueNumeric: 1800
+                  constraints:
+                    nullable: true
+              - column:
+                  name: max_delegation_depth
+                  type: smallint
+                  defaultValueNumeric: 3
+                  constraints:
+                    nullable: true
+              - column:
+                  name: risk_level
+                  type: varchar(16)
+                  defaultValue: "MEDIUM"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: smallint
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  constraints:
+                    nullable: true
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  constraints:
+                    nullable: true
+              - column:
+                  name: created_at
+                  type: timestamp(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: timestamp(3)
+                  constraints:
+                    nullable: true
+        # 模板编码在 (tenant, version) 维度唯一；tenant_id=0 系统模板即全局唯一。
+        # 注意：软删除行仍占用唯一约束——修订走"新版本行"语义，不复活旧行。
+        - addUniqueConstraint:
+            tableName: agent_templates
+            columnNames: tenant_id, code, version
+            constraintName: uk_agent_templates_tenant_code_version
+        - createIndex:
+            tableName: agent_templates
+            indexName: idx_agent_templates_tenant_status
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: status

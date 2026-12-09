@@ -1,0 +1,19 @@
+{
+  "id" : "id",
+  "clientId" : "clientId",
+  "name" : "name",
+  "logoUri" : "logoUri",
+  "homeUri" : "homeUri",
+  "type" : "type",
+  "protocol" : "protocol",
+  "status" : 1,
+  "visibility" : {
+    "source" : "source",
+    "expiresAt" : "expiresAt",
+    "reason" : "reason"
+  },
+  "sso" : {
+    "launchable" : true,
+    "launchUrl" : "launchUrl"
+  }
+}

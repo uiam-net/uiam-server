@@ -1,0 +1,16 @@
+{
+  "uuid" : "uuid",
+  "space" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  },
+  "name" : "name",
+  "description" : "description",
+  "effect" : "effect",
+  "action" : "action",
+  "resource_type" : "resourceType",
+  "condition" : "condition",
+  "enabled" : true,
+  "created_at" : "2026-01-01T00:00:00"
+}

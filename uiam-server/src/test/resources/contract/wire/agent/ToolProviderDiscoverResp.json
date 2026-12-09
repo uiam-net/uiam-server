@@ -1,0 +1,11 @@
+{
+  "data" : [ {
+    "code" : "code",
+    "display_name" : "displayName",
+    "provider_type" : "providerType",
+    "resource_indicator" : "resourceIndicator",
+    "mcp_endpoint" : "mcpEndpoint",
+    "rest_base_url" : "restBaseUrl",
+    "tool_count" : 1
+  } ]
+}

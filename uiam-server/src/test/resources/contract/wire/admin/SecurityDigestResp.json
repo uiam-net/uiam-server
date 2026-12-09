@@ -1,0 +1,15 @@
+{
+  "window_days" : 1,
+  "generated_at" : "generatedAt",
+  "digest" : "digest",
+  "focus_items" : [ "focusItems" ],
+  "alerts_total" : 1,
+  "alerts_open" : 1,
+  "failed_logins" : 1,
+  "alerts_critical" : 1,
+  "alerts_high" : 1,
+  "alerts_medium" : 1,
+  "alerts_low" : 1,
+  "disclaimer" : "disclaimer",
+  "status" : "status"
+}

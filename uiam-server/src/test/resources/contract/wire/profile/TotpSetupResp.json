@@ -1,0 +1,7 @@
+{
+  "credential_id" : "credentialId",
+  "secret" : "secret",
+  "qr_code_url" : "qrCodeUrl",
+  "issuer" : "issuer",
+  "account" : "account"
+}

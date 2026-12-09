@@ -1,0 +1,17 @@
+{
+  "uuid" : "uuid",
+  "conflict_type" : "conflictType",
+  "role_a" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  },
+  "role_b" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  },
+  "description" : "description",
+  "enabled" : true,
+  "created_at" : "2026-01-01T00:00:00"
+}

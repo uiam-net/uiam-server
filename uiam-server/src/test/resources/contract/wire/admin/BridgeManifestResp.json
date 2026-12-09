@@ -1,0 +1,12 @@
+{
+  "source_uuid" : "sourceUuid",
+  "tenant_code" : "tenantCode",
+  "space_uuid" : "spaceUuid",
+  "sovereignty_mode" : "erp_master",
+  "pass_through_auth_enabled" : true,
+  "writeback_enabled" : true,
+  "sync_cursors" : {
+    "sample_key" : "sample_value"
+  },
+  "server_time" : "2026-01-01T00:00:00Z"
+}

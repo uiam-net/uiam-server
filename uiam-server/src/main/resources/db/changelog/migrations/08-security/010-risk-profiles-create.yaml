@@ -1,0 +1,134 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+  - property:
+      name: json.type
+      value: jsonb
+      dbms: postgresql
+  - property:
+      name: json.type
+      value: JSON
+      dbms: mysql
+
+  - changeSet:
+      id: 010-risk-profiles-create
+      author: uiam
+      comment: |
+        创建 security_risk_profiles 表（employee-risk-profiling P16）。
+        成员级统一风险画像：登录风控信号（新 IP/陌生设备/非工作时间/失败连击）、
+        离职窗口、高权限、危险权限组合加权聚合为 0-100 分与四级风险等级，
+        供管理端员工风险列表/详情/解释消费。行由风险引擎 upsert（每成员一行）。
+      changes:
+        - createTable:
+            tableName: security_risk_profiles
+            remarks: 成员风险画像表 - 登录信号/权限信号聚合评分（employee-risk-profiling）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID（Snowflake）
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                  remarks: 租户ID
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+                  remarks: 空间ID（0=租户级）
+              - column:
+                  name: membership_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                  remarks: 成员内部ID（identity_memberships.id）
+              - column:
+                  name: username
+                  type: VARCHAR(255)
+                  remarks: 用户名快照（列表可读性，冗余自 identity_memberships）
+              - column:
+                  name: current_score
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+                  remarks: 当前风险分（0-100）
+              - column:
+                  name: risk_level
+                  type: VARCHAR(20)
+                  defaultValue: 'LOW'
+                  constraints:
+                    nullable: false
+                  remarks: 风险等级：LOW/MEDIUM/HIGH/CRITICAL（对齐 RiskLevelEnum code）
+              - column:
+                  name: signals
+                  type: "${json.type}"
+                  remarks: 最近一次评分的信号明细 JSON 数组 [{code,weight,hit,detail}]
+              - column:
+                  name: last_event_at
+                  type: TIMESTAMP(3)
+                  remarks: 最近一次风险事件时间
+              - column:
+                  name: computed_at
+                  type: TIMESTAMP(3)
+                  remarks: 最近一次评分计算时间
+              - column:
+                  name: created_at
+                  type: TIMESTAMP(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+                  remarks: 创建时间
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+                  remarks: 更新时间
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP(3)
+                  remarks: 软删除时间
+        - addUniqueConstraint:
+            tableName: security_risk_profiles
+            columnNames: tenant_id, membership_id
+            constraintName: uk_sec_risk_profiles_tenant_member
+        - createIndex:
+            tableName: security_risk_profiles
+            indexName: idx_sec_risk_profiles_tenant_level
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: risk_level

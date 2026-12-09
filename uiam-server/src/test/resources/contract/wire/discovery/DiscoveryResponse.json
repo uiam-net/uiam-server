@@ -1,0 +1,9 @@
+{
+  "found" : true,
+  "message" : "message",
+  "tenants" : [ {
+    "tenant_name" : "tenantName",
+    "console_url" : "consoleUrl",
+    "auth_url" : "authUrl"
+  } ]
+}

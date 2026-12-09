@@ -1,0 +1,11 @@
+# ================================================================================================
+# 业务域 17: 述人（person）— 身份×标签绑定 + 属性值袋（依赖 03-identity + 14-metadata）
+# ================================================================================================
+
+databaseChangeLog:
+
+  - include:
+      file: db/changelog/migrations/17-identity/001-identity-tag-bindings-create.yaml
+
+  - include:
+      file: db/changelog/migrations/17-identity/002-identity-attribute-values-create.yaml

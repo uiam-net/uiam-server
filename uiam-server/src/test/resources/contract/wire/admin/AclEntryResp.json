@@ -1,0 +1,19 @@
+{
+  "uuid" : "uuid",
+  "space" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  },
+  "resource_type" : "resourceType",
+  "resource_uuid" : "resourceUuid",
+  "subject_type" : "subjectType",
+  "subject" : {
+    "uuid" : "uuid",
+    "username" : "username"
+  },
+  "action" : "action",
+  "effect" : "effect",
+  "expires_at" : "2026-01-01T00:00:00",
+  "created_at" : "2026-01-01T00:00:00"
+}

@@ -1,0 +1,144 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 002-tenant-config-create
+      author: uiam
+      comment: 创建租户配置表 - 存储租户级别的配置项
+      changes:
+        - createTable:
+            tableName: tenant_configs
+            remarks: 租户配置表 - 存储租户级别的配置项
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: config_key
+                  type: VARCHAR(100)
+                  remarks: 配置键
+                  constraints:
+                    nullable: false
+              - column:
+                  name: config_value
+                  type: TEXT
+                  remarks: 配置值（JSON格式）
+              - column:
+                  name: description
+                  type: VARCHAR(500)
+                  remarks: 配置描述
+              - column:
+                  name: is_public
+                  type: BOOLEAN
+                  remarks: 是否为公开配置（可被前端访问）
+                  defaultValueBoolean: false
+              - column:
+                  name: data_type
+                  type: VARCHAR(20)
+                  remarks: 数据类型（STRING/JSON/NUMBER/BOOLEAN）
+                  defaultValue: STRING
+                  constraints:
+                    nullable: false
+              - column:
+                  name: is_encrypted
+                  type: BOOLEAN
+                  remarks: 是否加密存储（敏感信息）
+                  defaultValueBoolean: false
+              - column:
+                  name: default_value
+                  type: TEXT
+                  remarks: 默认值（配置不存在时使用）
+              - column:
+                  name: config_group
+                  type: VARCHAR(50)
+                  remarks: 配置分组（system/security/quota/feature/ui/email/sms/oauth）
+              - column:
+                  name: is_readonly
+                  type: BOOLEAN
+                  remarks: 是否只读（系统配置不可修改）
+                  defaultValueBoolean: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+                  remarks: 删除人ID
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  remarks: 创建时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  remarks: 更新时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP
+                  remarks: 删除时间
+        - createIndex:
+            tableName: tenant_configs
+            indexName: idx_tenant_configs_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: tenant_configs
+            indexName: idx_tenant_configs_config_key
+            columns:
+              - column:
+                  name: config_key
+        - createIndex:
+            tableName: tenant_configs
+            indexName: idx_tenant_configs_group
+            columns:
+              - column:
+                  name: config_group
+        - addUniqueConstraint:
+            tableName: tenant_configs
+            columnNames: tenant_id, config_key
+            constraintName: uk_tenant_configs_tenant_key

@@ -1,0 +1,93 @@
+databaseChangeLog:
+  - changeSet:
+      id: data-feature-menus-init-mysql
+      author: uiam
+      comment: 初始化新功能菜单（身份中心子项/安全合规扩展/集成中心新目录/租户配置子项/系统运维子项）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_menus (id, type, label, label_en, icon, router, state, sort_order, parent_id, rule, is_visible, deleted_at, created_at, updated_at) VALUES
+              -- 身份中心子项（父 50073341028995072）
+              (50073341028995200, 2, '外部成员', 'External Members', '', '/identity/external-members', 1, 6, 50073341028995072, 'tenant:external_member:list', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995201, 2, '职位账号', 'Position Accounts', '', '/identity/position-accounts', 1, 7, 50073341028995072, 'tenant:position_account:list', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 安全合规子项（父 50073341028995083）
+              (50073341028995202, 2, '安全告警', 'Security Alerts', '', '/security/alerts', 1, 2, 50073341028995083, 'tenant:security_alert:list', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995203, 2, '敏感词',   'Sensitive Words', '', '/security/sensitive-words', 1, 3, 50073341028995083, 'tenant:sensitive_word:list', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995204, 2, 'IP 规则',  'IP Rules',         '', '/security/ip-rules', 1, 4, 50073341028995083, 'tenant:ip_rule:list', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995205, 2, '设备策略', 'Device Policies',  '', '/security/device-policies', 1, 5, 50073341028995083, 'tenant:device_policy:list', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 集成中心（新一级目录）
+              (50073341028995206, 1, '集成中心', 'Integration', 'ApiOutlined', NULL, 1, 7, NULL, NULL, 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995207, 2, 'Webhook',     'Webhooks',            '', '/integration/webhooks', 1, 1, 50073341028995206, 'tenant:webhook:list', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995208, 2, '通知模板',   'Notify Templates',    '', '/integration/notify-templates', 1, 2, 50073341028995206, 'tenant:notify_template:list', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995209, 2, '公告',       'Announcements',       '', '/integration/announcements', 1, 3, 50073341028995206, 'tenant:announcement:list', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 租户配置子项（父 50073341028995111）
+              (50073341028995210, 2, '租户配额', 'Tenant Quota',    '', '/tenant/quotas', 1, 3, 50073341028995111, 'tenant:quota:list', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995211, 2, '租户邀请', 'Invitations',     '', '/tenant/invitations', 1, 4, 50073341028995111, 'tenant:invitation:list', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 系统运维子项（父 50073341028995095）
+              (50073341028995212, 2, '系统配置项', 'System Configs', '', '/system/configs', 1, 11, 50073341028995095, 'system:config:list', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: data-feature-menus-init-pg
+      author: uiam
+      comment: 初始化新功能菜单（身份中心子项/安全合规扩展/集成中心新目录/租户配置子项/系统运维子项）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_menus (id, type, label, label_en, icon, router, state, sort_order, parent_id, rule, is_visible, deleted_at, created_at, updated_at) VALUES
+              -- 身份中心子项（父 50073341028995072）
+              (50073341028995200, 2, '外部成员', 'External Members', '', '/identity/external-members', 1, 6, 50073341028995072, 'tenant:external_member:list', TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995201, 2, '职位账号', 'Position Accounts', '', '/identity/position-accounts', 1, 7, 50073341028995072, 'tenant:position_account:list', TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 安全合规子项（父 50073341028995083）
+              (50073341028995202, 2, '安全告警', 'Security Alerts', '', '/security/alerts', 1, 2, 50073341028995083, 'tenant:security_alert:list', TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995203, 2, '敏感词',   'Sensitive Words', '', '/security/sensitive-words', 1, 3, 50073341028995083, 'tenant:sensitive_word:list', TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995204, 2, 'IP 规则',  'IP Rules',         '', '/security/ip-rules', 1, 4, 50073341028995083, 'tenant:ip_rule:list', TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995205, 2, '设备策略', 'Device Policies',  '', '/security/device-policies', 1, 5, 50073341028995083, 'tenant:device_policy:list', TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 集成中心（新一级目录）
+              (50073341028995206, 1, '集成中心', 'Integration', 'ApiOutlined', NULL, 1, 7, NULL, NULL, TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995207, 2, 'Webhook',     'Webhooks',            '', '/integration/webhooks', 1, 1, 50073341028995206, 'tenant:webhook:list', TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995208, 2, '通知模板',   'Notify Templates',    '', '/integration/notify-templates', 1, 2, 50073341028995206, 'tenant:notify_template:list', TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995209, 2, '公告',       'Announcements',       '', '/integration/announcements', 1, 3, 50073341028995206, 'tenant:announcement:list', TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 租户配置子项（父 50073341028995111）
+              (50073341028995210, 2, '租户配额', 'Tenant Quota',    '', '/tenant/quotas', 1, 3, 50073341028995111, 'tenant:quota:list', TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995211, 2, '租户邀请', 'Invitations',     '', '/tenant/invitations', 1, 4, 50073341028995111, 'tenant:invitation:list', TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 系统运维子项（父 50073341028995095）
+              (50073341028995212, 2, '系统配置项', 'System Configs', '', '/system/configs', 1, 11, 50073341028995095, 'system:config:list', TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;
+
+  - changeSet:
+      id: data-feature-menus-p16-init-mysql
+      author: uiam
+      comment: 初始化成员风险画像菜单（安全合规子项，employee-risk-profiling P16）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_menus (id, type, label, label_en, icon, router, state, sort_order, parent_id, rule, is_visible, deleted_at, created_at, updated_at) VALUES
+              -- 安全合规子项（父 50073341028995083）
+              (50073341028995222, 2, '风险画像', 'Risk Profiles', 'DashboardOutlined', '/security/risk-profiles', 1, 6, 50073341028995083, 'tenant:risk_profile:list', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: data-feature-menus-p16-init-pg
+      author: uiam
+      comment: 初始化成员风险画像菜单（安全合规子项，employee-risk-profiling P16）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_menus (id, type, label, label_en, icon, router, state, sort_order, parent_id, rule, is_visible, deleted_at, created_at, updated_at) VALUES
+              (50073341028995222, 2, '风险画像', 'Risk Profiles', 'DashboardOutlined', '/security/risk-profiles', 1, 6, 50073341028995083, 'tenant:risk_profile:list', TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;

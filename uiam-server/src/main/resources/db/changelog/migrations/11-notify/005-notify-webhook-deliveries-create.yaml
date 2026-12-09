@@ -1,0 +1,138 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 005-notify-webhook-deliveries-create
+      author: uiam
+      comment: 创建 Webhook 投递记录表（追踪每次推送的结果与重试）
+      changes:
+        # ==================== Webhook 投递记录表 ====================
+        - createTable:
+            tableName: notify_webhook_deliveries
+            remarks: Webhook 投递记录表（追踪每次推送的结果与重试）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: webhook_id
+                  type: BIGINT
+                  remarks: Webhook订阅ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: event
+                  type: VARCHAR(100)
+                  remarks: 事件类型（如 user.created）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: event_id
+                  type: VARCHAR(64)
+                  remarks: 事件唯一ID（用于幂等）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: payload
+                  type: TEXT
+                  remarks: 推送的负载（JSON）
+              - column:
+                  name: attempt
+                  type: INT
+                  remarks: 第几次尝试（从1开始）
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  remarks: 投递状态：success-成功，failed-失败，pending-待重试
+                  constraints:
+                    nullable: false
+              - column:
+                  name: http_status
+                  type: INT
+                  remarks: HTTP响应码
+              - column:
+                  name: response_body
+                  type: TEXT
+                  remarks: 响应体（截断）
+              - column:
+                  name: error_message
+                  type: TEXT
+                  remarks: 错误信息
+              - column:
+                  name: duration_ms
+                  type: INT
+                  remarks: 耗时（毫秒）
+              - column:
+                  name: next_retry_at
+                  type: TIMESTAMP
+                  remarks: 下次重试时间
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  remarks: 创建时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            tableName: notify_webhook_deliveries
+            indexName: idx_notify_wd_webhook_id
+            columns:
+              - column:
+                  name: webhook_id
+        - createIndex:
+            tableName: notify_webhook_deliveries
+            indexName: idx_notify_wd_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: notify_webhook_deliveries
+            indexName: idx_notify_wd_event
+            columns:
+              - column:
+                  name: event
+        - createIndex:
+            tableName: notify_webhook_deliveries
+            indexName: idx_notify_wd_created_at
+            columns:
+              - column:
+                  name: created_at
+

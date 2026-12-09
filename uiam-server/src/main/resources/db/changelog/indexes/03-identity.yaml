@@ -1,0 +1,46 @@
+databaseChangeLog:
+  # ================================================================================================
+  # 业务域 03: 身份 — 自然人/成员关系/凭证/用户组/标签（依赖 01+02）
+  # ================================================================================================
+
+  - include:
+      file: db/changelog/migrations/03-identity/001-identity-identities-create.yaml
+
+  - include:
+      file: db/changelog/migrations/03-identity/002-identity-memberships-create.yaml
+
+  - include:
+      file: db/changelog/migrations/03-identity/003-identity-credentials-create.yaml
+
+  - include:
+      file: db/changelog/migrations/03-identity/004-identity-groups-create.yaml
+
+  - include:
+      file: db/changelog/migrations/03-identity/005-identity-group-members-create.yaml
+
+  - include:
+      file: db/changelog/migrations/03-identity/006-identity-account-transfers-create.yaml
+
+  - include:
+      file: db/changelog/migrations/03-identity/007-space-invitations-create.yaml
+
+  - include:
+      file: db/changelog/migrations/03-identity/008-identity-sources-create.yaml
+
+  - include:
+      file: db/changelog/migrations/03-identity/009-identity-tags-create.yaml
+
+  - include:
+      file: db/changelog/migrations/03-identity/010-identity-tag-relations-create.yaml
+
+  - include:
+      file: db/changelog/migrations/03-identity/011-identity-sources-bridge-extend.yaml
+
+  - include:
+      file: db/changelog/migrations/03-identity/012-identity-source-bindings-create.yaml
+
+  - include:
+      file: db/changelog/migrations/03-identity/013-identity-source-sync-tasks-create.yaml
+
+  - include:
+      file: db/changelog/migrations/03-identity/014-identity-source-writeback-outbox-create.yaml

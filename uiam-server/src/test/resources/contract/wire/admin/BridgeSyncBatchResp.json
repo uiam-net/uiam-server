@@ -1,0 +1,17 @@
+{
+  "entity_type" : "org",
+  "accepted_cursor" : "acceptedCursor",
+  "counts" : {
+    "created" : 1,
+    "updated" : 1,
+    "unchanged" : 1,
+    "skipped_claimed" : 1,
+    "failed" : 1
+  },
+  "failed" : [ {
+    "index" : 1,
+    "external_id" : "externalId",
+    "code" : "code",
+    "message" : "message"
+  } ]
+}

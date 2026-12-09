@@ -1,0 +1,25 @@
+{
+  "window_days" : 1,
+  "considered_roles" : 1,
+  "considered_rows" : 1,
+  "truncated" : true,
+  "summary" : "summary",
+  "recommendations" : [ {
+    "role_uuid" : "roleUuid",
+    "role_code" : "roleCode",
+    "role_name" : "roleName",
+    "holder_count" : 1,
+    "verdict" : "verdict",
+    "unused_permissions" : [ {
+      "code" : "code",
+      "name" : "name"
+    } ],
+    "borderline_permissions" : [ {
+      "code" : "code",
+      "name" : "name"
+    } ],
+    "rationale" : "rationale"
+  } ],
+  "disclaimer" : "disclaimer",
+  "status" : "status"
+}

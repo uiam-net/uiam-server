@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: 011-application-protocol-add
+      author: uiam
+      comment: >
+        应用表补协议与模板列：protocol 标记应用走哪种认证协议（存量行回填默认 OIDC），
+        template_code 引用 uiam_app_templates.code 记录创建时选用的模板（可空=手工创建）。
+      changes:
+        - addColumn:
+            tableName: authn_applications
+            columns:
+              - column:
+                  name: protocol
+                  type: VARCHAR(32)
+                  defaultValue: 'OIDC'
+                  remarks: 认证协议（OIDC/SAML/CAS/OAUTH2，存量默认 OIDC）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: template_code
+                  type: VARCHAR(64)
+                  remarks: 创建时选用的应用模板 code（uiam_app_templates.code，可空=未用模板）

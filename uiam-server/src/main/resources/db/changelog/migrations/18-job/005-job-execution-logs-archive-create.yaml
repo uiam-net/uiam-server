@@ -1,0 +1,137 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 005-job-execution-logs-archive-create
+      author: uiam
+      comment: |
+        创建 job_execution_logs_archive 表：执行历史归档镜像（与主表终态同构 +
+        archived_at/archive_batch 两列）。保留期外的已结束行先入本表再删主表，
+        备份表语义只进不删；归档由 jobExecutionLogArchiveJobHandler 每日执行。
+      changes:
+        - createTable:
+            tableName: job_execution_logs_archive
+            remarks: 执行历史归档镜像（只进不删的备份表）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键（镜像自主表 id，不重新生成）
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  remarks: 公开 ID（镜像自主表）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: handler_name
+                  type: VARCHAR(128)
+                  remarks: 执行器 bean 名
+                  constraints:
+                    nullable: false
+              - column:
+                  name: handler_param
+                  type: VARCHAR(512)
+                  remarks: 本次执行参数
+              - column:
+                  name: execute_index
+                  type: INT
+                  remarks: 第几次尝试（1 起）
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: begin_at
+                  type: TIMESTAMP(3)
+                  remarks: 开始时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: end_at
+                  type: TIMESTAMP(3)
+                  remarks: 结束时间
+              - column:
+                  name: duration_ms
+                  type: BIGINT
+                  remarks: 执行时长毫秒
+              - column:
+                  name: success
+                  type: BOOLEAN
+                  remarks: 是否成功
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: result
+                  type: CLOB
+                  remarks: 执行结果/异常摘要
+              - column:
+                  name: trigger_source
+                  type: VARCHAR(16)
+                  remarks: 触发来源（scheduled | manual）
+                  defaultValue: scheduled
+                  constraints:
+                    nullable: false
+              - column:
+                  name: triggered_by
+                  type: VARCHAR(64)
+                  remarks: 手动触发人（定时为空）
+              - column:
+                  name: request_uuid
+                  type: VARCHAR(36)
+                  remarks: 手动触发请求回链
+              - column:
+                  name: biz_ref
+                  type: VARCHAR(128)
+                  remarks: 业务键盖章
+              - column:
+                  name: instance_uuid
+                  type: VARCHAR(36)
+                  remarks: 任务实例回链
+              - column:
+                  name: archived_at
+                  type: TIMESTAMP(3)
+                  remarks: 归档时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: archive_batch
+                  type: BIGINT
+                  remarks: 归档批次序号（1 起递增）
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: job_execution_logs_archive
+            indexName: idx_job_execution_logs_archive_archived_at
+            columns:
+              - column:
+                  name: archived_at
+        - createIndex:
+            tableName: job_execution_logs_archive
+            indexName: idx_job_execution_logs_archive_handler_begin
+            columns:
+              - column:
+                  name: handler_name
+              - column:
+                  name: begin_at

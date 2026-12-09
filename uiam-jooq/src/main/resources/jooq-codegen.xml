@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- jOOQ codegen 配置：从 Liquibase changelog 生成 Tables/Record 类。 -->
+<!-- 通过 LiquibaseDatabase 直接读 changelog，无需起容器。 -->
+<!-- dbms 条件属性以 mysql 语义解析（${uuid.type}=char(36)，生成 Field<String>）。 -->
+<configuration xmlns="http://www.jooq.org/xsd/jooq-codegen-3.20.0.xsd">
+  <generator>
+    <database>
+      <name>org.jooq.meta.extensions.liquibase.LiquibaseDatabase</name>
+      <properties>
+        <property>
+          <key>scripts</key>
+          <value>db/changelog/db.changelog-master.yaml</value>
+        </property>
+        <!-- rootPath 指向含 db/ 的 resources 目录（跨模块用绝对路径） -->
+        <property>
+          <key>rootPath</key>
+          <value>${rootproject.dir}/uiam-server/src/main/resources</value>
+        </property>
+        <!--
+          解决双方言属性解析：changelog 里 uuid.type/uuid.default 是 dbms 条件属性
+          （postgresql: uuid / mysql: char(36)；H2 不匹配任一 dbms 导致 ${...} 未解析）。
+          codegen 只关心列类型，不关心 default 表达式，故：
+          - uuid.type = char(36)（H2/postgres 都接受；生成的 Field 类型为 String，与现有手写代码一致）
+          - uuid.default 留空（避开 postgres 的 uuidv7() 函数 H2 不识别的问题）
+        -->
+        <property>
+          <key>changeLogParameters.uuid.type</key>
+          <value>char(36)</value>
+        </property>
+        <property>
+          <key>changeLogParameters.uuid.default</key>
+          <value>'00000000-0000-0000-0000-000000000000'</value>
+        </property>
+        <!--
+          json.type 同为 dbms 条件属性（postgresql: jsonb / mysql: JSON），H2 不匹配任一 dbms。
+          取 JSON（H2 接受，与既有 type: JSON 列一致），生成 Field<String>（forcedTypes 已覆盖）。
+        -->
+        <property>
+          <key>changeLogParameters.json.type</key>
+          <value>JSON</value>
+        </property>
+      </properties>
+      <!-- JSON/JSONB 列强制为 String（与现有手写代码一致，避免生成 jOOQ JSON binding） -->
+      <forcedTypes>
+        <forcedType>
+          <name>STRING</name>
+          <userType>java.lang.String</userType>
+          <types>.*(?i:json|jsonb).*</types>
+        </forcedType>
+      </forcedTypes>
+    </database>
+    <generate>
+      <daos>false</daos>
+      <records>true</records>
+      <pojos>false</pojos>
+      <interfaces>false</interfaces>
+      <jpaAnnotations>false</jpaAnnotations>
+      <springAnnotations>false</springAnnotations>
+      <fluentSetters>true</fluentSetters>
+    </generate>
+    <target>
+      <packageName>net.uiam.db</packageName>
+      <directory>src/main/jooq</directory>
+    </target>
+  </generator>
+</configuration>

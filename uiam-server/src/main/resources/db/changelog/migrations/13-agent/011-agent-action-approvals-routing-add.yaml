@@ -1,0 +1,37 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 011-agent-action-approvals-routing-add
+      author: uiam
+      comment: |
+        legacy ERP sidecar bridge：agent_action_approvals 增列 approver_routing。
+        记录审批单的路由来源/快照（如 bridge:identity_source:* 等），用于审计
+        与审批回流；可空（既有审批单无路由信息）。全量采用便携 Liquibase change type，
+        MySQL 与 PostgreSQL 双库兼容。
+      changes:
+        - addColumn:
+            tableName: agent_action_approvals
+            columns:
+              - column:
+                  name: approver_routing
+                  type: VARCHAR(32)
+                  remarks: 审批路由标识（路由来源快照，如 bridge:identity_source）

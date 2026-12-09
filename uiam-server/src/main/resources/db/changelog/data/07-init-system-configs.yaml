@@ -1,0 +1,35 @@
+databaseChangeLog:
+  # 系统级默认配置（tenant_id=0, space_id=0）。冲突键为 uq_sys_config_key (tenant_id, space_id, config_key)。
+  # uuid 由列默认值（uuidv7/UUID()）填充，与原内联种子行为一致。
+  - changeSet:
+      id: data-system-configs-init-mysql
+      author: uiam
+      comment: 初始化系统默认配置项（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO sys_configs (id, tenant_id, space_id, category, config_key, config_value, value_type, description, is_system, visible, status) VALUES
+              (1001, 0, 0, 'login',   'login.allow_self_signup',           'true', 'bool', '是否允许自助注册',         1, 1, 1),
+              (1002, 0, 0, 'login',   'login.allow_magic_link',            'false', 'bool', '是否允许 Magic Link 登录',  1, 1, 1),
+              (1003, 0, 0, 'security', 'security.password_history_count',  '5',    'int',  '密码历史保留数量（防止重复使用）', 1, 1, 1);
+
+  - changeSet:
+      id: data-system-configs-init-pg
+      author: uiam
+      comment: 初始化系统默认配置项（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO sys_configs (id, tenant_id, space_id, category, config_key, config_value, value_type, description, is_system, visible, status) VALUES
+              (1001, 0, 0, 'login',   'login.allow_self_signup',           'true', 'bool', '是否允许自助注册',         1, 1, 1),
+              (1002, 0, 0, 'login',   'login.allow_magic_link',            'false', 'bool', '是否允许 Magic Link 登录',  1, 1, 1),
+              (1003, 0, 0, 'security', 'security.password_history_count',  '5',    'int',  '密码历史保留数量（防止重复使用）', 1, 1, 1)
+              ON CONFLICT (tenant_id, space_id, config_key) DO NOTHING;

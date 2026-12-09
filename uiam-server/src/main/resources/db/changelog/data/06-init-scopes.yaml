@@ -1,0 +1,42 @@
+databaseChangeLog:
+  # 平台级预置 scope（tenant_id=0）：OIDC 标准四件套（openid/profile/email/offline_access，
+  # 与 OidcDiscoveryController.scopes_supported 静态声明一致）+ crm.read/crm.write。
+  # 冲突键为 uk_scopes_tenant_code (tenant_id, code)。
+  - changeSet:
+      id: data-scopes-init-mysql
+      author: uiam
+      comment: 初始化平台级预置 scope（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO uiam_scopes (id, uuid, tenant_id, code, name, description, status) VALUES
+              (7700000000000000001, '0198a7b0-0000-7000-8000-000000000001', 0, 'openid',         'OpenID Connect', 'OIDC 身份认证标准 scope',        1),
+              (7700000000000000002, '0198a7b0-0000-7000-8000-000000000002', 0, 'profile',        'Profile',        '基础资料读取（昵称/头像等）',     1),
+              (7700000000000000003, '0198a7b0-0000-7000-8000-000000000003', 0, 'email',          'Email',          '邮箱读取',                        1),
+              (7700000000000000004, '0198a7b0-0000-7000-8000-000000000004', 0, 'offline_access', 'Offline Access', '离线访问（refresh token）',       1),
+              (7700000000000000005, '0198a7b0-0000-7000-8000-000000000005', 0, 'crm.read',       'CRM 只读',       '读取客户/企微数据（各类集成方最小授权）', 1),
+              (7700000000000000006, '0198a7b0-0000-7000-8000-000000000006', 0, 'crm.write',      'CRM 写入',       '写入客户/企微数据',               1);
+
+  - changeSet:
+      id: data-scopes-init-pg
+      author: uiam
+      comment: 初始化平台级预置 scope（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO uiam_scopes (id, uuid, tenant_id, code, name, description, status) VALUES
+              (7700000000000000001, '0198a7b0-0000-7000-8000-000000000001', 0, 'openid',         'OpenID Connect', 'OIDC 身份认证标准 scope',        1),
+              (7700000000000000002, '0198a7b0-0000-7000-8000-000000000002', 0, 'profile',        'Profile',        '基础资料读取（昵称/头像等）',     1),
+              (7700000000000000003, '0198a7b0-0000-7000-8000-000000000003', 0, 'email',          'Email',          '邮箱读取',                        1),
+              (7700000000000000004, '0198a7b0-0000-7000-8000-000000000004', 0, 'offline_access', 'Offline Access', '离线访问（refresh token）',       1),
+              (7700000000000000005, '0198a7b0-0000-7000-8000-000000000005', 0, 'crm.read',       'CRM 只读',       '读取客户/企微数据（各类集成方最小授权）', 1),
+              (7700000000000000006, '0198a7b0-0000-7000-8000-000000000006', 0, 'crm.write',      'CRM 写入',       '写入客户/企微数据',               1)
+              ON CONFLICT (tenant_id, code) DO NOTHING;

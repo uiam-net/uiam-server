@@ -1,0 +1,60 @@
+# 开发环境配置
+spring:
+  # Liquibase 配置
+  liquibase:
+    enabled: true
+    # 开发环境启用所有模块
+    contexts: dev,core,authn,audit,connector
+
+  # 开发环境日志配置
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+# UIAM 功能模块开关
+uiam:
+  features:
+    # 核心模块（总是启用）
+    core:
+      enabled: true
+    # 认证模块
+    authn:
+      enabled: true
+      # OAuth2 Password Grant
+      password-grant:
+        enabled: true
+    # 授权模块
+    authz:
+      enabled: true
+    # 审计模块
+    audit:
+      enabled: true
+    # 协议模块
+    protocol:
+      enabled: true
+      # OIDC 协议
+      oidc:
+        enabled: true
+    # 连接器模块
+    connector:
+      enabled: true
+      # 微信连接器
+      wechat:
+        enabled: false  # 默认关闭，需要时手动启用
+
+# 开发环境日志级别
+logging:
+  level:
+    root: INFO
+    net.uiam: DEBUG
+    # 显示所有 Spring Boot 自动配置信息
+    org.springframework.boot.autoconfigure: INFO
+    # Liquibase 详细日志
+    liquibase: DEBUG
+    # OAuth2 详细日志
+    org.springframework.security.oauth2: DEBUG
+    org.springframework.security.oauth2.server: DEBUG
+    org.springframework.security.web.FilterChainProxy: DEBUG
+    net.uiam.protocol.oidc: DEBUG

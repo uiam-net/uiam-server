@@ -1,0 +1,15 @@
+{
+  "permission_uuid" : "permissionUuid",
+  "code" : "code",
+  "name" : "name",
+  "type" : "type",
+  "category" : "category",
+  "method" : "method",
+  "path" : "path",
+  "role_count" : 1,
+  "total_use_count" : 1,
+  "member_count" : 1,
+  "active_member_count" : 1,
+  "last_used_at" : "2026-01-01T00:00:00",
+  "usage_status" : "usageStatus"
+}

@@ -1,0 +1,22 @@
+{
+  "question" : "question",
+  "interpreted" : {
+    "intent" : "intent",
+    "keyword" : "keyword",
+    "days" : 1,
+    "label_code" : "labelCode",
+    "limit" : 1
+  },
+  "total" : 1,
+  "results" : [ {
+    "uuid" : "uuid",
+    "username" : "username",
+    "display_name" : "displayName",
+    "member_type" : "memberType",
+    "status" : 1,
+    "last_login_at" : "lastLoginAt",
+    "labels" : [ "labels" ]
+  } ],
+  "disclaimer" : "disclaimer",
+  "status" : "status"
+}

@@ -1,0 +1,10 @@
+{
+  "id" : "id",
+  "ip" : "ip",
+  "location" : "location",
+  "user_agent" : "userAgent",
+  "device_name" : "deviceName",
+  "login_at" : "2026-01-01T00:00:00Z",
+  "last_active_at" : "2026-01-01T00:00:00Z",
+  "is_current" : true
+}

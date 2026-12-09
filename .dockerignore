@@ -1,0 +1,14 @@
+# scripts/docker/Dockerfile 的构建上下文是仓库根（compose context: ../../）。
+# 白名单式：只放行 Dockerfile 实际 COPY 的内容（boot jar + 应用 yml 源文件），
+# 避免 .git / .worktrees / .superpowers / 各模块 build 目录（合计 ~600MB）进上下文。
+# 注意：dockerignore 无法在被排除的父目录下用 ! 反选，所以逐层放行。
+*
+!uiam-server
+uiam-server/*
+!uiam-server/build
+!uiam-server/src
+uiam-server/build/*
+!uiam-server/build/libs
+# COPY 目标是单个 boot jar 文件；-plain / -sources jar 不进上下文（多文件 COPY 到文件目的地会报错）
+uiam-server/build/libs/*-plain.jar
+uiam-server/build/libs/*-sources.jar

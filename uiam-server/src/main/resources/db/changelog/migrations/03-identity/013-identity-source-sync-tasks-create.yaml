@@ -1,0 +1,136 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - property:
+      name: json.type
+      value: jsonb
+      dbms: postgresql
+  - property:
+      name: json.type
+      value: JSON
+      dbms: mysql
+
+  - changeSet:
+      id: 013-identity-source-sync-tasks-create
+      author: uiam
+      comment: |
+        legacy ERP sidecar bridge：创建 identity_source_sync_tasks 表（身份源同步任务）。
+        每次全量/增量同步的执行留痕：trigger_type 区分 manual/scheduled/webhook，
+        status 走 pending/running/succeeded/failed；stats_json 记录各实体族增删改计数。
+      changes:
+        - createTable:
+            tableName: identity_source_sync_tasks
+            remarks: 身份源同步任务表 - 同步执行留痕与统计（桥接域）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID（Snowflake）
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 所属租户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: source_id
+                  type: BIGINT
+                  remarks: 身份源ID（identity_identity_sources.id）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: trigger_type
+                  type: VARCHAR(16)
+                  remarks: 触发类型：scheduled/manual/startup
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(16)
+                  defaultValue: "pending"
+                  remarks: 任务状态：pending/running/succeeded/failed
+                  constraints:
+                    nullable: false
+              - column:
+                  name: stats_json
+                  type: "${json.type}"
+                  remarks: 同步统计（JSON，按实体族的 created/updated/skipped 计数）
+              - column:
+                  name: error_summary
+                  type: VARCHAR(1000)
+                  remarks: 失败摘要（终态回写）
+              - column:
+                  name: started_at
+                  type: TIMESTAMP(3)
+                  remarks: 开始时间
+              - column:
+                  name: finished_at
+                  type: TIMESTAMP(3)
+                  remarks: 结束时间（终态盖写）
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: created_at
+                  type: TIMESTAMP(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  remarks: 创建时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  remarks: 更新时间
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: identity_source_sync_tasks
+            indexName: uk_identity_source_sync_tasks_uuid
+            unique: true
+            columns:
+              - column:
+                  name: uuid
+        - createIndex:
+            tableName: identity_source_sync_tasks
+            indexName: idx_source_sync_tasks_source
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: source_id
+              - column:
+                  name: created_at

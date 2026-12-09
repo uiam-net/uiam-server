@@ -1,0 +1,27 @@
+{
+  "user_id" : "userId",
+  "username" : "username",
+  "display_name" : "displayName",
+  "roles" : [ {
+    "code" : "code",
+    "name" : "name"
+  } ],
+  "api_keys" : [ {
+    "name" : "name",
+    "prefix" : "prefix",
+    "status" : 1
+  } ],
+  "led_departments" : [ {
+    "name" : "name",
+    "path" : "path"
+  } ],
+  "identity_bindings" : [ {
+    "connector_type" : "connectorType",
+    "account_label" : "accountLabel"
+  } ],
+  "bindings_available" : true,
+  "summary" : "summary",
+  "risk_items" : [ "riskItems" ],
+  "disclaimer" : "disclaimer",
+  "status" : "status"
+}

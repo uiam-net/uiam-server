@@ -1,0 +1,14 @@
+{
+  "tenant_code" : "tenantCode",
+  "space_uuid" : "spaceUuid",
+  "allowed" : true,
+  "data_scope" : "dataScope",
+  "allowed_org_ids" : [ "allowedOrgIds" ],
+  "allowed_role_codes" : [ "allowedRoleCodes" ],
+  "max_classification" : "maxClassification",
+  "allowed_classification_levels" : [ "allowedClassificationLevels" ],
+  "rebac_object_ids" : [ "rebacObjectIds" ],
+  "filter_predicate" : {
+    "sample_key" : "sample_value"
+  }
+}

@@ -1,0 +1,167 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 001-agent-tools-create
+      author: uiam
+      comment: |
+        创建 agent_tools 表（P4 MCP Tool 授权）。
+        工具注册表，存储 MCP 工具的元数据（input_schema、handler 配置）和所需权限。
+        工具调用前由 ToolExecutionService 检查 required_permission。
+      changes:
+        - createTable:
+            tableName: agent_tools
+            remarks: MCP 工具注册表
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键（Snowflake）
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  remarks: 公开 ID（UUIDv7）
+                  defaultValueComputed: "${uuid.default}"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户 ID（0 = 系统内置工具，全局共享）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  remarks: 空间 ID（nullable = 租户级工具）
+                  constraints:
+                    nullable: true
+              - column:
+                  name: name
+                  type: varchar(100)
+                  remarks: 工具名（MCP tool name，唯一 per tenant）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: display_name
+                  type: varchar(200)
+                  remarks: 展示名（给人类看）
+                  constraints:
+                    nullable: true
+              - column:
+                  name: description
+                  type: text
+                  remarks: 工具描述（给 LLM 看，说明工具用途）
+                  constraints:
+                    nullable: true
+              - column:
+                  name: input_schema
+                  type: text
+                  remarks: JSON Schema（MCP input_schema，定义工具参数）
+                  constraints:
+                    nullable: true
+              - column:
+                  name: handler_type
+                  type: varchar(50)
+                  remarks: 执行器类型（INTERNAL_BEAN/HTTP_WEBHOOK/DISABLED）
+                  defaultValue: INTERNAL_BEAN
+                  constraints:
+                    nullable: false
+              - column:
+                  name: handler_config
+                  type: text
+                  remarks: JSON（执行器配置，如 HTTP webhook 的 URL/method/headers）
+                  constraints:
+                    nullable: true
+              - column:
+                  name: required_permission
+                  type: varchar(100)
+                  remarks: 调用所需的 permission code（如 tool:weather:execute）
+                  constraints:
+                    nullable: true
+              - column:
+                  name: status
+                  type: smallint
+                  remarks: 状态：1=启用, 0=禁用
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  constraints:
+                    nullable: true
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  constraints:
+                    nullable: true
+              - column:
+                  name: created_at
+                  type: timestamp(3)
+                  remarks: 创建时间
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp(3)
+                  remarks: 更新时间
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: timestamp(3)
+                  remarks: 删除时间（软删除，null = 未删除）
+                  constraints:
+                    nullable: true
+        - createIndex:
+            tableName: agent_tools
+            indexName: idx_agent_tools_tenant_name
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: name
+        - createIndex:
+            tableName: agent_tools
+            indexName: idx_agent_tools_tenant_status
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: status
+        - createIndex:
+            tableName: agent_tools
+            indexName: idx_agent_tools_permission
+            columns:
+              - column:
+                  name: required_permission
+        - createIndex:
+            tableName: agent_tools
+            indexName: idx_agent_tools_deleted_at
+            columns:
+              - column:
+                  name: deleted_at

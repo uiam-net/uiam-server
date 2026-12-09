@@ -1,0 +1,27 @@
+{
+  "show_tenant_code" : true,
+  "method_options" : [ {
+    "type" : "type",
+    "label" : "label",
+    "connector_type" : "connectorType"
+  } ],
+  "factor_types" : [ "factorTypes" ],
+  "mask_dest" : "maskDest",
+  "tenants" : [ {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  } ],
+  "launch" : {
+    "mode" : "mode",
+    "auth_url" : "authUrl",
+    "sdk_url" : "sdkUrl",
+    "state" : "state",
+    "params" : {
+      "sample_key" : "sample_value"
+    }
+  },
+  "space_id" : "spaceId",
+  "self_signup_enabled" : true,
+  "tenant_locked" : true
+}

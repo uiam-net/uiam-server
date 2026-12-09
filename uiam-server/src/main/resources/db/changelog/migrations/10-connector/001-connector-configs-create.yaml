@@ -1,0 +1,118 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 001-connector-configs-create
+      author: uiam
+      comment: 创建 connector 配置表
+      changes:
+        - createTable:
+            tableName: connector_configs
+            remarks: 空间级 Connector 配置表
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  remarks: 空间ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID（冗余，便于隔离查询）
+              - column:
+                  name: connector_type
+                  type: VARCHAR(32)
+                  remarks: connector 类型编码 (wecom, wechat_open, qq 等)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+                  remarks: connector 显示名称
+              - column:
+                  name: config
+                  type: JSON
+                  remarks: connector 配置 (JSON格式)
+              - column:
+                  name: enabled
+                  type: BOOLEAN
+                  remarks: 是否启用
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  remarks: 创建时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  remarks: 更新时间
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            tableName: connector_configs
+            indexName: idx_connector_configs_space_id
+            columns:
+              - column:
+                  name: space_id
+        - createIndex:
+            tableName: connector_configs
+            indexName: idx_connector_configs_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: connector_configs
+            indexName: idx_connector_configs_type
+            columns:
+              - column:
+                  name: connector_type
+        - addUniqueConstraint:
+            tableName: connector_configs
+            columnNames: space_id, connector_type
+            constraintName: uk_connector_configs_space_type
+

@@ -1,0 +1,79 @@
+databaseChangeLog:
+  - changeSet:
+      id: data-tenant-permissions-init-mysql
+      author: uiam
+      comment: 初始化租户级权限（空间/设置/在线用户/会话/运维/定时任务）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              -- 空间管理
+              (200001, 'ed2f054e-5d70-5d23-b94b-ed5dfb8379f3', 0, NULL, 'tenant:space:view',         '查看空间管理', '查看租户下空间列表',       'space',       'view', NULL, NULL,   'menu','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200002, '1b5f58b2-4b42-55a9-af9f-98da0182fa81', 0, NULL, 'tenant:space:create',        '创建空间',     '创建空间的权限',           'space',       'create', '/admv1/spaces', 'POST', 'api','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200003, 'c7910ee6-c6d4-5e31-9756-885c8df2a7cf', 0, NULL, 'tenant:space:update',        '更新空间',     '更新空间信息的权限',       'space',       'update', '/admv1/spaces/{id}', 'PUT', 'api','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200004, '59acce89-7e97-5cf5-bf62-b76d861cc826', 0, NULL, 'tenant:space:delete',        '删除空间',     '删除空间的权限',           'space',       'delete', '/admv1/spaces/{id}', 'DELETE', 'api','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200005, 'ee6b83c4-9df2-57f5-b1f3-0e75a4e9007a', 0, NULL, 'tenant:space:update_tier',   '空间升降级',   '调整空间套餐等级的权限',   'space',       'update', NULL, NULL, 'button','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 租户设置
+              (200006, '16870d04-bcd1-524b-ba76-1ca51b841fec', 0, NULL, 'tenant:settings:view',      '查看租户设置', '查看租户设置的权限',       'tenant_settings','view', NULL, NULL,  'menu','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200007, '712d65cb-a6f6-5fce-a8c4-81094cad34ab', 0, NULL, 'tenant:settings:update',     '更新租户设置', '更新租户设置的权限',       'tenant_settings','update', '/admv1/tenant/settings', 'PUT','api','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 在线用户 & 会话管理
+              (200008, 'c290a153-4319-5e65-b7c5-870d639876b0', 0, NULL, 'tenant:online_users:view','查看在线用户','查看租户在线用户列表','online_user','view', NULL, NULL,'menu','tenant',1,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+              (200009, '80be9de9-5b92-5da8-a316-ce1c4efe4aae', 0, NULL, 'tenant:sessions:view',    '查看会话管理','查看租户会话管理',  'session',    'view', NULL, NULL,'menu','tenant',1,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+              (200010, 'ffbf9a61-81c6-5aec-92d5-43b2acc1604e', 0, NULL, 'tenant:sessions:revoke',  '强制登出',   '强制用户登出',      'session',    'revoke', NULL, NULL,'button','tenant',1,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+              -- 运维页面
+              (200011, 'c06af921-5c02-5543-8fc9-69870a54f3a0', 0, NULL, 'tenant:logs:view',        '查看系统日志','查看租户系统日志页面',   'system_logs','view', NULL, NULL,'menu','tenant',1,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+              (200012, 'de55f8b7-00c1-5566-9160-858bb57cf089', 0, NULL, 'tenant:cache:view',       '查看缓存管理','查看缓存管理页面', 'cache',      'view', NULL, NULL,'menu','tenant',1,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+              (200013, 'bdb4e673-81b9-5b68-9dda-6d0efe395a64', 0, NULL, 'tenant:scheduler:view',   '查看定时任务','查看定时任务页面','scheduler',  'view', NULL, NULL,'menu','tenant',1,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+              (200014, 'dda4bdd8-dec7-5f15-8119-6d0b0642e063', 0, NULL, 'tenant:backup:view',      '查看备份管理','查看备份管理页面','backup',     'view', NULL, NULL,'menu','tenant',1,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+              (200015, '89cc31ca-77dd-5767-a657-ce287435403f', 0, NULL, 'tenant:sms:template:view','查看短信模板','查看短信模板页面','sms_template','view', NULL, NULL,'menu','tenant',1,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+              -- 定时任务管理
+              (200016, '138e25cd-d8f3-5fc7-a75f-1f3fdf3fd693', 0, NULL, 'scheduler:create',  '创建定时任务', '创建新的定时任务',       'scheduler', 'create', NULL, NULL,'api','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200017, '5a1d32f5-1ae1-5fda-a118-be8825c30100', 0, NULL, 'scheduler:update',  '更新定时任务', '更新定时任务配置',       'scheduler', 'update', NULL, NULL,'api','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200018, 'c76cf4f1-69e3-524f-9d48-78f6104c6522', 0, NULL, 'scheduler:delete',  '删除定时任务', '删除定时任务',           'scheduler', 'delete', NULL, NULL,'api','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200019, '9ca6d8a0-52e4-5a59-a1b6-642a1e8cad90', 0, NULL, 'scheduler:start',   '启动定时任务', '启动暂停的定时任务',     'scheduler', 'start', NULL, NULL, 'button','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200020, '92522f25-1118-5336-9cf0-394ae738b0c7', 0, NULL, 'scheduler:pause',   '暂停定时任务', '暂停运行中的定时任务',   'scheduler', 'pause', NULL, NULL, 'button','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200021, 'b1ff79f6-c347-579d-9880-00030733ee15', 0, NULL, 'scheduler:execute', '立即执行任务', '手动触发定时任务立即执行','scheduler', 'execute', NULL, NULL,'button','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: data-tenant-permissions-init-pg
+      author: uiam
+      comment: 初始化租户级权限（空间/设置/在线用户/会话/运维/定时任务）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              -- 空间管理
+              (200001, 'ed2f054e-5d70-5d23-b94b-ed5dfb8379f3', 0, NULL, 'tenant:space:view',         '查看空间管理', '查看租户下空间列表',       'space',       'view', NULL, NULL,   'menu','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200002, '1b5f58b2-4b42-55a9-af9f-98da0182fa81', 0, NULL, 'tenant:space:create',        '创建空间',     '创建空间的权限',           'space',       'create', '/admv1/spaces', 'POST', 'api','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200003, 'c7910ee6-c6d4-5e31-9756-885c8df2a7cf', 0, NULL, 'tenant:space:update',        '更新空间',     '更新空间信息的权限',       'space',       'update', '/admv1/spaces/{id}', 'PUT', 'api','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200004, '59acce89-7e97-5cf5-bf62-b76d861cc826', 0, NULL, 'tenant:space:delete',        '删除空间',     '删除空间的权限',           'space',       'delete', '/admv1/spaces/{id}', 'DELETE', 'api','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200005, 'ee6b83c4-9df2-57f5-b1f3-0e75a4e9007a', 0, NULL, 'tenant:space:update_tier',   '空间升降级',   '调整空间套餐等级的权限',   'space',       'update', NULL, NULL, 'button','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 租户设置
+              (200006, '16870d04-bcd1-524b-ba76-1ca51b841fec', 0, NULL, 'tenant:settings:view',      '查看租户设置', '查看租户设置的权限',       'tenant_settings','view', NULL, NULL,  'menu','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200007, '712d65cb-a6f6-5fce-a8c4-81094cad34ab', 0, NULL, 'tenant:settings:update',     '更新租户设置', '更新租户设置的权限',       'tenant_settings','update', '/admv1/tenant/settings', 'PUT','api','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 在线用户 & 会话管理
+              (200008, 'c290a153-4319-5e65-b7c5-870d639876b0', 0, NULL, 'tenant:online_users:view','查看在线用户','查看租户在线用户列表','online_user','view', NULL, NULL,'menu','tenant',1,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+              (200009, '80be9de9-5b92-5da8-a316-ce1c4efe4aae', 0, NULL, 'tenant:sessions:view',    '查看会话管理','查看租户会话管理',  'session',    'view', NULL, NULL,'menu','tenant',1,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+              (200010, 'ffbf9a61-81c6-5aec-92d5-43b2acc1604e', 0, NULL, 'tenant:sessions:revoke',  '强制登出',   '强制用户登出',      'session',    'revoke', NULL, NULL,'button','tenant',1,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+              -- 运维页面
+              (200011, 'c06af921-5c02-5543-8fc9-69870a54f3a0', 0, NULL, 'tenant:logs:view',        '查看系统日志','查看租户系统日志页面',   'system_logs','view', NULL, NULL,'menu','tenant',1,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+              (200012, 'de55f8b7-00c1-5566-9160-858bb57cf089', 0, NULL, 'tenant:cache:view',       '查看缓存管理','查看缓存管理页面', 'cache',      'view', NULL, NULL,'menu','tenant',1,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+              (200013, 'bdb4e673-81b9-5b68-9dda-6d0efe395a64', 0, NULL, 'tenant:scheduler:view',   '查看定时任务','查看定时任务页面','scheduler',  'view', NULL, NULL,'menu','tenant',1,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+              (200014, 'dda4bdd8-dec7-5f15-8119-6d0b0642e063', 0, NULL, 'tenant:backup:view',      '查看备份管理','查看备份管理页面','backup',     'view', NULL, NULL,'menu','tenant',1,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+              (200015, '89cc31ca-77dd-5767-a657-ce287435403f', 0, NULL, 'tenant:sms:template:view','查看短信模板','查看短信模板页面','sms_template','view', NULL, NULL,'menu','tenant',1,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+              -- 定时任务管理
+              (200016, '138e25cd-d8f3-5fc7-a75f-1f3fdf3fd693', 0, NULL, 'scheduler:create',  '创建定时任务', '创建新的定时任务',       'scheduler', 'create', NULL, NULL,'api','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200017, '5a1d32f5-1ae1-5fda-a118-be8825c30100', 0, NULL, 'scheduler:update',  '更新定时任务', '更新定时任务配置',       'scheduler', 'update', NULL, NULL,'api','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200018, 'c76cf4f1-69e3-524f-9d48-78f6104c6522', 0, NULL, 'scheduler:delete',  '删除定时任务', '删除定时任务',           'scheduler', 'delete', NULL, NULL,'api','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200019, '9ca6d8a0-52e4-5a59-a1b6-642a1e8cad90', 0, NULL, 'scheduler:start',   '启动定时任务', '启动暂停的定时任务',     'scheduler', 'start', NULL, NULL, 'button','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200020, '92522f25-1118-5336-9cf0-394ae738b0c7', 0, NULL, 'scheduler:pause',   '暂停定时任务', '暂停运行中的定时任务',   'scheduler', 'pause', NULL, NULL, 'button','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200021, 'b1ff79f6-c347-579d-9880-00030733ee15', 0, NULL, 'scheduler:execute', '立即执行任务', '手动触发定时任务立即执行','scheduler', 'execute', NULL, NULL,'button','tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;

@@ -1,0 +1,9 @@
+{
+  "display_name" : "displayName",
+  "mcp_endpoint" : "mcpEndpoint",
+  "rest_base_url" : "restBaseUrl",
+  "allowed_client_trust_levels" : [ "allowedClientTrustLevels" ],
+  "allowed_scopes" : [ "allowedScopes" ],
+  "require_dpop" : true,
+  "status" : 1
+}

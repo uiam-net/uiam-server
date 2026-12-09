@@ -1,0 +1,13 @@
+{
+  "code" : "code",
+  "type" : 1,
+  "label" : "label",
+  "label_en" : "labelEn",
+  "icon" : "icon",
+  "router" : "router",
+  "state" : 1,
+  "sort_order" : 1,
+  "parent_id" : "parentId",
+  "rule" : "rule",
+  "is_visible" : true
+}

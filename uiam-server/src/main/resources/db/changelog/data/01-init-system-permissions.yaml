@@ -1,0 +1,67 @@
+databaseChangeLog:
+  - changeSet:
+      id: data-system-permissions-init-mysql
+      author: uiam
+      comment: 初始化系统级权限（系统管理员专用）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              -- 租户管理（API 权限）
+              (100001, 'fcc1826d-e7dc-58d0-b2ca-816c51546da1', 0, NULL, 'system:tenant:create', '创建租户', '创建新租户的权限',                           'tenant',  'create', '/sysv1/tenants', 'POST',  'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100002, 'bd56e1f7-33c6-54a4-80a8-6ef2450d9d20', 0, NULL, 'system:tenant:update', '更新租户', '更新租户信息的权限',                         'tenant',  'update', '/sysv1/tenants/{id}', 'PUT',  'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100003, 'c2ff3bb4-2a66-55de-a704-90daa5eb4785', 0, NULL, 'system:tenant:delete', '删除租户', '删除租户的权限',                             'tenant',  'delete', '/sysv1/tenants/{id}', 'DELETE',  'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100004, 'ecd0082a-fcbd-593f-a247-e39fbc802a6a', 0, NULL, 'system:tenant:list',   '租户列表', '查看租户列表的权限',                         'tenant',  'list', '/sysv1/tenants', 'GET',    'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100005, 'ff6d4b18-1b4f-5111-99ac-bccd122fb619', 0, NULL, 'system:tenant:renew',  '续费租户', '为租户续费的权限',                           'tenant',  'update', '/sysv1/tenants/{id}/renew', 'POST',  'button', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 全局配置（API 权限）
+              (100006, '8c952daf-3891-5387-9905-cead95aa7884', 0, NULL, 'system:config:update','修改全局配置', '修改系统全局配置的权限',                  'config',  'update', '/admv1/configs/{id}', 'PUT',  'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 审计日志（API 权限）
+              (100007, '7beb4082-ba1c-56a9-8348-53db44ded2d1', 0, NULL, 'system:audit:list',   '查看审计日志', '查看系统审计日志的权限',                  'audit',   'list', '/sysv1/audit-logs', 'GET',    'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 系统监控（菜单权限）
+              (100008, '3655aef0-d3f5-549b-a9c7-7abd22442378', 0, NULL, 'system:monitor:view', '查看系统监控', '查看系统运行状态和监控数据的权限',         'monitor', 'read', NULL, NULL,    'menu', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 前端页面 view 权限（菜单可见性控制）
+              (100009, '0d2b7a53-26fe-5261-9533-ddfc8010d54a', 0, NULL, 'system:tenant:view', '查看租户管理', '查看租户管理页面',               'tenant',  'view', NULL, NULL, 'menu', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100010, 'de971758-6091-58ef-a314-1168aefd5111', 0, NULL, 'system:space:view',   '查看空间管理', '查看空间管理页面',               'space',   'view', NULL, NULL, 'menu', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100011, '825e4ec8-4d97-5e38-9717-218c50f04522', 0, NULL, 'system:menu:view',    '查看菜单管理', '查看菜单管理页面',               'menu',    'view', NULL, NULL, 'menu', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 菜单管理（仅系统管理员可创建/修改/删除菜单）
+              (100012, 'abda8fc6-ce70-5cce-8967-7de18d52b4c7', 0, NULL, 'menu:create',  '创建菜单', '创建菜单项',     'menu', 'create', '/sysv1/menus', 'POST','api','system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100013, 'f4c4e9c0-b2db-5b32-9699-c3da640aa65b', 0, NULL, 'menu:update',  '更新菜单', '更新菜单项信息', 'menu', 'update', '/sysv1/menus/{id}', 'PUT','api','system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100014, '80816752-c52c-5a9d-8241-ae22e0ad5d66', 0, NULL, 'menu:delete',  '删除菜单', '删除菜单项',     'menu', 'delete', '/sysv1/menus/{id}', 'DELETE','api','system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: data-system-permissions-init-pg
+      author: uiam
+      comment: 初始化系统级权限（系统管理员专用）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              -- 租户管理（API 权限）
+              (100001, 'fcc1826d-e7dc-58d0-b2ca-816c51546da1', 0, NULL, 'system:tenant:create', '创建租户', '创建新租户的权限',                           'tenant',  'create', '/sysv1/tenants', 'POST',  'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100002, 'bd56e1f7-33c6-54a4-80a8-6ef2450d9d20', 0, NULL, 'system:tenant:update', '更新租户', '更新租户信息的权限',                         'tenant',  'update', '/sysv1/tenants/{id}', 'PUT',  'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100003, 'c2ff3bb4-2a66-55de-a704-90daa5eb4785', 0, NULL, 'system:tenant:delete', '删除租户', '删除租户的权限',                             'tenant',  'delete', '/sysv1/tenants/{id}', 'DELETE',  'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100004, 'ecd0082a-fcbd-593f-a247-e39fbc802a6a', 0, NULL, 'system:tenant:list',   '租户列表', '查看租户列表的权限',                         'tenant',  'list', '/sysv1/tenants', 'GET',    'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100005, 'ff6d4b18-1b4f-5111-99ac-bccd122fb619', 0, NULL, 'system:tenant:renew',  '续费租户', '为租户续费的权限',                           'tenant',  'update', '/sysv1/tenants/{id}/renew', 'POST',  'button', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 全局配置（API 权限）
+              (100006, '8c952daf-3891-5387-9905-cead95aa7884', 0, NULL, 'system:config:update','修改全局配置', '修改系统全局配置的权限',                  'config',  'update', '/admv1/configs/{id}', 'PUT',  'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 审计日志（API 权限）
+              (100007, '7beb4082-ba1c-56a9-8348-53db44ded2d1', 0, NULL, 'system:audit:list',   '查看审计日志', '查看系统审计日志的权限',                  'audit',   'list', '/sysv1/audit-logs', 'GET',    'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 系统监控（菜单权限）
+              (100008, '3655aef0-d3f5-549b-a9c7-7abd22442378', 0, NULL, 'system:monitor:view', '查看系统监控', '查看系统运行状态和监控数据的权限',         'monitor', 'read', NULL, NULL,    'menu', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 前端页面 view 权限（菜单可见性控制）
+              (100009, '0d2b7a53-26fe-5261-9533-ddfc8010d54a', 0, NULL, 'system:tenant:view', '查看租户管理', '查看租户管理页面',               'tenant',  'view', NULL, NULL, 'menu', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100010, 'de971758-6091-58ef-a314-1168aefd5111', 0, NULL, 'system:space:view',   '查看空间管理', '查看空间管理页面',               'space',   'view', NULL, NULL, 'menu', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100011, '825e4ec8-4d97-5e38-9717-218c50f04522', 0, NULL, 'system:menu:view',    '查看菜单管理', '查看菜单管理页面',               'menu',    'view', NULL, NULL, 'menu', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 菜单管理（仅系统管理员可创建/修改/删除菜单）
+              (100012, 'abda8fc6-ce70-5cce-8967-7de18d52b4c7', 0, NULL, 'menu:create',  '创建菜单', '创建菜单项',     'menu', 'create', '/sysv1/menus', 'POST','api','system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100013, 'f4c4e9c0-b2db-5b32-9699-c3da640aa65b', 0, NULL, 'menu:update',  '更新菜单', '更新菜单项信息', 'menu', 'update', '/sysv1/menus/{id}', 'PUT','api','system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100014, '80816752-c52c-5a9d-8241-ae22e0ad5d66', 0, NULL, 'menu:delete',  '删除菜单', '删除菜单项',     'menu', 'delete', '/sysv1/menus/{id}', 'DELETE','api','system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;

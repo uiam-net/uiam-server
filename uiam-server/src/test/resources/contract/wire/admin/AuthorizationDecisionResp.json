@@ -1,0 +1,6 @@
+{
+  "decision" : "decision",
+  "model" : "model",
+  "reason" : "reason",
+  "matched_policy_uuid" : "matchedPolicyUuid"
+}

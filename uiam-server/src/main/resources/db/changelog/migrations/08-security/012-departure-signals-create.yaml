@@ -1,0 +1,115 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 012-departure-signals-create
+      author: uiam
+      comment: |
+        创建 security_departure_signals 表（employee-risk-profiling P16）。
+        离职信号（HR connector 语义）：管理员/HR 同步"某成员将于某日离职"，
+        风险引擎据此进入离职监控窗口——窗口内风险分加倍、挂 DEPARTING 标签、
+        告警升档（对齐 Microsoft Purview "离职员工数据窃取"模板的最小克制形态：
+        只以显式离职日期为开关，不做行为内容监控）。每 (tenant, member) 一行，
+        重复登记覆盖。
+      changes:
+        - createTable:
+            tableName: security_departure_signals
+            remarks: 离职信号表 - 离职监控窗口的开关源（employee-risk-profiling）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID（Snowflake）
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                  remarks: 租户ID
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+                  remarks: 空间ID（0=租户级）
+              - column:
+                  name: membership_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                  remarks: 成员内部ID（identity_memberships.id）
+              - column:
+                  name: last_working_date
+                  type: DATE
+                  constraints:
+                    nullable: false
+                  remarks: 最后工作日（监控窗口 = 登记时起 ~ 最后工作日+N 天）
+              - column:
+                  name: source
+                  type: VARCHAR(20)
+                  defaultValue: 'MANUAL'
+                  constraints:
+                    nullable: false
+                  remarks: 来源：MANUAL-人工登记 / HR_CONNECTOR-HR 系统同步
+              - column:
+                  name: note
+                  type: VARCHAR(500)
+                  remarks: 备注（如工单号/HR 单号）
+              - column:
+                  name: created_at
+                  type: TIMESTAMP(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+                  remarks: 创建时间
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+                  remarks: 更新时间
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP(3)
+                  remarks: 软删除时间（撤销离职监控 = 置软删）
+        - addUniqueConstraint:
+            tableName: security_departure_signals
+            columnNames: tenant_id, membership_id
+            constraintName: uk_sec_departure_signals_tenant_member
+        - createIndex:
+            tableName: security_departure_signals
+            indexName: idx_sec_departure_signals_tenant_lwd
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: last_working_date

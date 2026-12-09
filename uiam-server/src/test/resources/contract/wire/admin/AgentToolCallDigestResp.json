@@ -1,0 +1,26 @@
+{
+  "agent_id" : "agentId",
+  "agent_name" : "agentName",
+  "client_id" : "clientId",
+  "window_days" : 1,
+  "total_calls" : 1,
+  "considered_count" : 1,
+  "truncated" : true,
+  "success_count" : 1,
+  "failure_count" : 1,
+  "top_tools" : [ {
+    "tool" : "tool",
+    "count" : 1
+  } ],
+  "recent_calls" : [ {
+    "tool" : "tool",
+    "result" : "result",
+    "error_message" : "errorMessage",
+    "occurred_at" : "occurredAt",
+    "duration_ms" : 1
+  } ],
+  "digest" : "digest",
+  "risk_items" : [ "riskItems" ],
+  "disclaimer" : "disclaimer",
+  "status" : "status"
+}

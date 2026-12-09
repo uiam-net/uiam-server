@@ -1,0 +1,7 @@
+{
+  "uuid" : "uuid",
+  "tenant_code" : "tenantCode",
+  "tenant_name" : "tenantName",
+  "is_primary" : true,
+  "access_level" : "accessLevel"
+}

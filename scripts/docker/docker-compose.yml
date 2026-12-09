@@ -1,0 +1,44 @@
+services:
+  uiam-server:
+    build:
+      context: ../../
+      dockerfile: scripts/docker/Dockerfile
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod,pg
+      - PG_URL=jdbc:postgresql://postgres:5432/uiam_prod?currentSchema=uiam&stringtype=unspecified
+      - PG_USERNAME=postgres
+      - PG_PASSWORD=${PG_PASSWORD:-localdev}
+      - PG_SCHEMA=uiam
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-localdev}
+    depends_on:
+      - postgres
+      - redis
+
+  postgres:
+    image: postgres:18.3
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=uiam_prod
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${PG_PASSWORD:-localdev}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres-init/01-init-uiam-schema.sql:/docker-entrypoint-initdb.d/01-init-uiam-schema.sql:ro
+
+  redis:
+    image: redis:7.0.12
+    # redis 镜像不读 REDIS_PASSWORD 环境变量，密码须经 requirepass 生效
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-localdev}"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+
+volumes:
+  postgres-data:
+  redis-data:

@@ -1,0 +1,178 @@
+package net.uiam.authn.controller
+
+import jakarta.servlet.http.HttpServletRequest
+import org.slf4j.LoggerFactory
+import org.springframework.http.ResponseEntity
+import org.springframework.security.oauth2.core.OAuth2ErrorCodes
+import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.security.oauth2.jwt.JwtDecoder
+import org.springframework.web.bind.annotation.*
+// import net.uiam.audit.api.service.IAuditLogService
+import net.uiam.authn.entity.TokenExchangeLog
+import net.uiam.authn.domain.resp.TokenExchangeResp
+import net.uiam.authn.service.ITokenExchangeService
+
+/**
+ * Token Exchange Controller
+ *
+ * 实现 RFC 8693 OAuth 2.0 Token Exchange
+ *
+ * 端点：POST /oauth2/token
+ *
+ * @author UIAM Team
+ */
+@RestController
+@RequestMapping("/oauth2")
+class TokenExchangeController(
+    private val tokenExchangeService: ITokenExchangeService,
+    private val jwtDecoder: JwtDecoder
+    // private val auditLogService: IAuditLogService
+) {
+
+    private val logger = LoggerFactory.getLogger(TokenExchangeController::class.java)
+
+    /**
+     * Token Exchange 端点
+     *
+     * RFC 8693: https://www.rfc-editor.org/rfc/rfc8693.html
+     *
+     * 请求参数：
+     * - grant_type: 必须是 "urn:ietf:params:oauth:grant-type:token-exchange"
+     * - subject_token: 必需，原始用户 Token
+     * - actor_token: 可选，服务 Token
+     * - requested_token_type: 可选，请求的 Token 类型
+     * - scope: 可选，请求的 scope
+     * - client_id: 可选，客户端 ID
+     * - client_secret: 可选，客户端密钥
+     */
+    @PostMapping("/token")
+    fun tokenExchange(
+        @RequestParam(OAuth2ParameterNames.GRANT_TYPE) grantType: String,
+        @RequestParam(value = "subject_token", required = false) subjectToken: String?,
+        @RequestParam(value = "actor_token", required = false) actorToken: String?,
+        @RequestParam(value = "requested_token_type", required = false) requestedTokenType: String?,
+        @RequestParam(value = "scope", required = false) scope: String?,
+        @RequestParam(value = OAuth2ParameterNames.CLIENT_ID, required = false) clientId: String?,
+        @RequestParam(value = OAuth2ParameterNames.CLIENT_SECRET, required = false) clientSecret: String?,
+        request: HttpServletRequest
+    ): ResponseEntity<Map<String, Any>> {
+
+        val tenantId = request.getAttribute("tenantId") as? String ?: "default"
+        val ipAddress = request.remoteAddr
+        val userAgent = request.getHeader("User-Agent")
+
+        return try {
+            // 1. 验证 grant_type
+            if (grantType != "urn:ietf:params:oauth:grant-type:token-exchange") {
+                return ResponseEntity.badRequest().body(mapOf(
+                    "error" to OAuth2ErrorCodes.INVALID_GRANT,
+                    "error_description" to "不支持的 grant_type: $grantType"
+                ))
+            }
+
+            // 2. 验证客户端认证（如果提供了 client_id 和 client_secret）
+            if (clientId != null && clientSecret != null) {
+                // TODO: 验证客户端密钥
+                // 暂时跳过，等 OAuth2ClientManagementService 扩展后实现
+            }
+
+            // 3. 验证 subject_token
+            if (subjectToken == null) {
+                return ResponseEntity.badRequest().body(mapOf(
+                    "error" to OAuth2ErrorCodes.INVALID_REQUEST,
+                    "error_description" to "缺少 subject_token 参数"
+                ))
+            }
+
+            val subjectJwt: Jwt
+            try {
+                subjectJwt = jwtDecoder.decode(subjectToken)
+            } catch (e: Exception) {
+                logger.error("subject_token 验证失败", e)
+                return ResponseEntity.status(401).body(mapOf(
+                    "error" to OAuth2ErrorCodes.INVALID_TOKEN,
+                    "error_description" to "subject_token 无效或已过期"
+                ))
+            }
+
+            // 4. 验证 actor_token（可选）
+            var actorJwt: Jwt? = null
+            if (actorToken != null) {
+                try {
+                    actorJwt = jwtDecoder.decode(actorToken)
+                } catch (e: Exception) {
+                    logger.error("actor_token 验证失败", e)
+                    return ResponseEntity.status(401).body(mapOf(
+                        "error" to OAuth2ErrorCodes.INVALID_TOKEN,
+                        "error_description" to "actor_token 无效或已过期"
+                    ))
+                }
+            }
+
+            // 5. 执行 Token 交换
+            val result = tokenExchangeService.exchangeToken(
+                subjectJwt = subjectJwt,
+                actorJwt = actorJwt,
+                clientId = clientId,
+                requestedTokenType = requestedTokenType,
+                scope = scope,
+                tenantId = tenantId
+            )
+
+            // 6. 记录审计日志
+            // val log = TokenExchangeLog(
+            //     tenantId = tenantId,
+            //     clientId = clientId ?: actorJwt?.subject ?: "unknown",
+            //     originalTokenId = subjectJwt.id,
+            //     originalSubject = subjectJwt.subject,
+            //     originalActor = subjectJwt.claims["act"]?.toString(),
+            //     exchangedTokenId = result.jwt.id,
+            //     exchangedSubject = result.jwt.subject,
+            //     exchangedActor = result.jwt.claims["act"]?.toString(),
+            //     requestedTokenType = requestedTokenType,
+            //     requestedScope = scope,
+            //     grantedScope = result.scope,
+            //     exchangeType = result.exchangeType,
+            //     ipAddress = ipAddress,
+            //     userAgent = userAgent,
+            //     status = "success"
+            // )
+            // auditLogService.log(log)
+
+            // 7. 返回新 Token
+            ResponseEntity.ok(mapOf(
+                "access_token" to result.jwt.tokenValue,
+                "token_type" to "Bearer",
+                "expires_in" to (result.jwt.expiresAt?.epochSecond?.minus(result.jwt.issuedAt.epochSecond) ?: 3600),
+                "scope" to result.scope,
+                "issued_token_type" to (requestedTokenType ?: "urn:ietf:params:oauth:token-type:access_token")
+            ))
+
+        } catch (e: Exception) {
+            logger.error("Token 交换失败", e)
+
+            // 记录失败日志
+            // val log = TokenExchangeLog(
+            //     tenantId = tenantId,
+            //     clientId = clientId ?: "unknown",
+            //     originalTokenId = subjectToken?.let { "" },
+            //     originalSubject = null,
+            //     originalActor = null,
+            //     requestedTokenType = requestedTokenType,
+            //     requestedScope = scope,
+            //     ipAddress = ipAddress,
+            //     userAgent = userAgent,
+            //     status = "failed",
+            //     errorCode = "internal_error",
+            //     errorDescription = e.message
+            // )
+            // auditLogService.log(log)
+
+            ResponseEntity.status(500).body(mapOf(
+                "error" to OAuth2ErrorCodes.SERVER_ERROR,
+                "error_description" to "服务器内部错误: ${e.message}"
+            ))
+        }
+    }
+}

@@ -1,0 +1,98 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 006-webauthn-challenges-create
+      author: uiam
+      comment: 创建 WebAuthn 挑战表
+      changes:
+        - createTable:
+            tableName: security_webauthn_challenges
+            remarks: WebAuthn 挑战表 - 存储注册和登录流程中的挑战值
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID（Snowflake）
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID
+              - column:
+                  name: challenge
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+                  remarks: 挑战值
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  remarks: 用户ID（membership_id，可为空）
+              - column:
+                  name: user_verification
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+                  remarks: 是否需要用户验证
+              - column:
+                  name: timeout_seconds
+                  type: INT
+                  defaultValueNumeric: 300
+                  constraints:
+                    nullable: false
+                  remarks: 超时时间（秒）
+              - column:
+                  name: expires_at
+                  type: TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+                  remarks: 过期时间
+              - column:
+                  name: created_at
+                  type: TIMESTAMP(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+                  remarks: 创建时间
+        - createIndex:
+            tableName: security_webauthn_challenges
+            indexName: idx_security_webauthn_challenges_user_challenge_created
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: challenge
+              - column:
+                  name: created_at
+        - createIndex:
+            tableName: security_webauthn_challenges
+            indexName: idx_security_webauthn_challenges_expires_at
+            columns:
+              - column:
+                  name: expires_at

@@ -1,0 +1,22 @@
+{
+  "access_token" : "accessToken",
+  "token_type" : "tokenType",
+  "expires_in" : 1,
+  "refresh_token" : "refreshToken",
+  "id_token" : "idToken",
+  "scope" : "scope",
+  "flow" : {
+    "flow_token" : "",
+    "state" : "PENDING",
+    "flow" : {
+      "slug" : "",
+      "name" : "",
+      "designation" : "AUTHENTICATION"
+    },
+    "current_stage" : null,
+    "passed_evidence" : [ ],
+    "tenant" : null,
+    "denial_reason" : null,
+    "result" : null
+  }
+}

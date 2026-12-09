@@ -1,0 +1,114 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 007-space-invitations-create
+      author: uiam
+      comment: 创建空间邀请表，用于 EIAM 模式下的管理员邀请注册
+      changes:
+        - createTable:
+            tableName: space_invitations
+            remarks: 空间邀请表
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: code
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: member_type
+                  type: VARCHAR(20)
+                  defaultValue: "staff"
+              - column:
+                  name: email
+                  type: VARCHAR(255)
+              - column:
+                  name: max_uses
+                  type: INT
+                  defaultValueNumeric: 1
+              - column:
+                  name: used_count
+                  type: INT
+                  defaultValueNumeric: 0
+              - column:
+                  name: status
+                  type: INT
+                  defaultValueNumeric: 1
+              - column:
+                  name: expires_at
+                  type: TIMESTAMP
+              - column:
+                  name: created_by
+                  type: BIGINT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            tableName: space_invitations
+            indexName: idx_space_invitations_code
+            columns:
+              - column:
+                  name: code
+
+        - createIndex:
+            tableName: space_invitations
+            indexName: idx_space_invitations_space_id
+            columns:
+              - column:
+                  name: space_id
+
+        - addUniqueConstraint:
+            tableName: space_invitations
+            columnNames: code
+            constraintName: uk_space_invitations_code

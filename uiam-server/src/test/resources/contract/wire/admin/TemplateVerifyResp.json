@@ -1,0 +1,8 @@
+{
+  "ok" : true,
+  "checks" : [ {
+    "name" : "name",
+    "ok" : true,
+    "message" : "message"
+  } ]
+}

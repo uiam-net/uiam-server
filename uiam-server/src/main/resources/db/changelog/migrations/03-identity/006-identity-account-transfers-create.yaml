@@ -1,0 +1,94 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 006-identity-account-transfers-create
+      author: uiam
+      comment: 创建岗位账号转移记录表
+      changes:
+        - createTable:
+            tableName: identity_account_transfers
+            remarks: 岗位账号转移记录 - 用于审计追溯
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: membership_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                  remarks: 岗位账号 Membership ID
+              - column:
+                  name: from_identity_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                  remarks: 原持有人 Identity ID
+              - column:
+                  name: to_identity_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                  remarks: 新持有人 Identity ID
+              - column:
+                  name: transfer_reason
+                  type: VARCHAR(500)
+                  remarks: 转移原因
+              - column:
+                  name: operated_by
+                  type: BIGINT
+                  remarks: 操作人 Membership ID
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            tableName: identity_account_transfers
+            indexName: idx_transfers_membership_id
+            columns:
+              - column:
+                  name: membership_id
+        - createIndex:
+            tableName: identity_account_transfers
+            indexName: idx_transfers_from_identity
+            columns:
+              - column:
+                  name: from_identity_id
+        - createIndex:
+            tableName: identity_account_transfers
+            indexName: idx_transfers_to_identity
+            columns:
+              - column:
+                  name: to_identity_id

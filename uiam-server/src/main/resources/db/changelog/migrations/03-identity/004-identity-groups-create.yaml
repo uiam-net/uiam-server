@@ -1,0 +1,163 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 004-identity-groups-create
+      author: uiam
+      comment: 创建身份用户组表 - V2.0 三层身份架构
+      changes:
+        - createTable:
+            tableName: identity_groups
+            remarks: 身份用户组表 - V2.0 架构，用于批量管理身份
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 所属租户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  remarks: 所属空间ID
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: code
+                  type: VARCHAR(50)
+                  remarks: 用户组代码（租户内唯一）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+                  remarks: 用户组名称
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: VARCHAR(500)
+                  remarks: 用户组描述
+              - column:
+                  name: type
+                  type: VARCHAR(20)
+                  remarks: 用户组类型：static-静态组，dynamic-动态组（基于规则）
+                  defaultValue: "static"
+              - column:
+                  name: dynamic_rule
+                  type: TEXT
+                  remarks: 动态组规则（JSON格式）
+              - column:
+                  name: quota_max_users
+                  type: INT
+                  remarks: 最大用户数（0表示不限制）
+                  defaultValueNumeric: 0
+              - column:
+                  name: status
+                  type: INT
+                  remarks: 状态：0-禁用，1-启用
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+                  remarks: 删除人ID
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  remarks: 创建时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  remarks: 更新时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP(3)
+                  remarks: 删除时间
+
+        - createIndex:
+            tableName: identity_groups
+            indexName: idx_identity_groups_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+
+        - createIndex:
+            tableName: identity_groups
+            indexName: idx_identity_groups_space_id
+            columns:
+              - column:
+                  name: space_id
+
+        - createIndex:
+            tableName: identity_groups
+            indexName: idx_identity_groups_code
+            columns:
+              - column:
+                  name: code
+
+        - createIndex:
+            tableName: identity_groups
+            indexName: idx_identity_groups_status
+            columns:
+              - column:
+                  name: status
+
+        - createIndex:
+            tableName: identity_groups
+            indexName: idx_identity_groups_deleted_at
+            columns:
+              - column:
+                  name: deleted_at
+
+        - addUniqueConstraint:
+            tableName: identity_groups
+            columnNames: tenant_id, space_id, code
+            constraintName: uk_identity_groups_tenant_space_code

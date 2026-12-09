@@ -1,0 +1,19 @@
+databaseChangeLog:
+  # ================================================================================================
+  # 业务域 11: 通知 — 公告/模板/Webhook（依赖 01+03）
+  # ================================================================================================
+
+  - include:
+      file: db/changelog/migrations/11-notify/001-notify-announcements-create.yaml
+
+  - include:
+      file: db/changelog/migrations/11-notify/002-notify-announcement-reads-create.yaml
+
+  - include:
+      file: db/changelog/migrations/11-notify/003-notify-templates-create.yaml
+
+  - include:
+      file: db/changelog/migrations/11-notify/004-notify-webhooks-create.yaml
+
+  - include:
+      file: db/changelog/migrations/11-notify/005-notify-webhook-deliveries-create.yaml

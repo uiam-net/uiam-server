@@ -1,0 +1,10 @@
+{
+  "alert_id" : "alertId",
+  "alert_type" : "alertType",
+  "severity" : "severity",
+  "username" : "username",
+  "summary" : "summary",
+  "recommendations" : [ "recommendations" ],
+  "disclaimer" : "disclaimer",
+  "status" : "status"
+}

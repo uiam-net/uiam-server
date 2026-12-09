@@ -1,0 +1,134 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 004-metadata-taxonomy-terms-create
+      author: uiam
+      comment: 创建统一分类树引擎表（taxonomy 参数化，本期成员 DICT 承接字典词条角色）
+      changes:
+        - createTable:
+            tableName: metadata_taxonomy_terms
+            remarks: 统一分类词条（按 taxonomy 命名空间参数化的无限层级树，物理删除）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                  remarks: 所属租户ID
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                  remarks: 所属空间ID
+              - column:
+                  name: taxonomy
+                  type: VARCHAR(32)
+                  constraints:
+                    nullable: false
+                  remarks: 树命名空间（dict=字典词条；新增成员=加枚举值+注册策略 bean）
+              - column:
+                  name: category
+                  type: VARCHAR(32)
+                  remarks: taxonomy 内子类型判别（可空，通用保留）
+              - column:
+                  name: parent_id
+                  type: BIGINT
+                  remarks: 父词条ID（根为 NULL；须同租户同空间同 taxonomy）
+              - column:
+                  name: name
+                  type: VARCHAR(128)
+                  constraints:
+                    nullable: false
+                  remarks: 词条名称
+              - column:
+                  name: description
+                  type: VARCHAR(512)
+                  remarks: 描述
+              - column:
+                  name: status
+                  type: VARCHAR(32)
+                  defaultValue: 'ACTIVE'
+                  constraints:
+                    nullable: false
+                  remarks: 状态（引擎只暴露不解释）
+              - column:
+                  name: sort
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+                  remarks: 排序（越小越靠前）
+              - column:
+                  name: created_by
+                  type: BIGINT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: metadata_taxonomy_terms
+            columnNames: uuid
+            constraintName: uk_metadata_taxonomy_terms_uuid
+        - createIndex:
+            tableName: metadata_taxonomy_terms
+            indexName: idx_taxonomy_terms_scope
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: space_id
+              - column:
+                  name: taxonomy
+              - column:
+                  name: parent_id
+        - createIndex:
+            tableName: metadata_taxonomy_terms
+            indexName: idx_taxonomy_terms_category
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: space_id
+              - column:
+                  name: taxonomy
+              - column:
+                  name: category

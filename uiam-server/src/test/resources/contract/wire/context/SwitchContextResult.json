@@ -1,0 +1,9 @@
+{
+  "access_token" : "accessToken",
+  "refresh_token" : "refreshToken",
+  "token_type" : "tokenType",
+  "expires_in" : 1,
+  "membership_id" : "membershipId",
+  "tenant_id" : "tenantId",
+  "space_id" : "spaceId"
+}

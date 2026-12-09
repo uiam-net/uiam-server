@@ -1,0 +1,9 @@
+{
+  "uuid" : "uuid",
+  "name" : "name",
+  "stage_type" : "stageType",
+  "config" : {
+    "sample_key" : "sample_value"
+  },
+  "enabled" : true
+}

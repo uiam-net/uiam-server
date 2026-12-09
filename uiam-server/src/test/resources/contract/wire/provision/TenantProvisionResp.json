@@ -1,0 +1,38 @@
+{
+  "tenant" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "status" : "status"
+  },
+  "spaces" : [ {
+    "uuid" : "uuid",
+    "code" : "code",
+    "mode" : "mode",
+    "status" : "status"
+  } ],
+  "admin" : {
+    "membership_uuid" : "membershipUuid",
+    "username" : "username",
+    "status" : "status"
+  },
+  "roles" : [ {
+    "uuid" : "uuid",
+    "code" : "code",
+    "status" : "status"
+  } ],
+  "applications" : [ {
+    "uuid" : "uuid",
+    "client_id" : "clientId",
+    "client_secret" : "clientSecret",
+    "status" : "status"
+  } ],
+  "connectors" : [ {
+    "space_code" : "spaceCode",
+    "type" : "type",
+    "status" : "status"
+  } ],
+  "permissions" : [ {
+    "code" : "code",
+    "status" : "status"
+  } ]
+}

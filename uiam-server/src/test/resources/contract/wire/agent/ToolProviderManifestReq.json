@@ -1,0 +1,31 @@
+{
+  "schema_version" : "schemaVersion",
+  "provider_type" : "providerType",
+  "display_name" : "displayName",
+  "resource_indicator" : "resourceIndicator",
+  "mcp_endpoint" : "mcpEndpoint",
+  "rest_base_url" : "restBaseUrl",
+  "space_code" : "spaceCode",
+  "permissions" : [ {
+    "code" : "code",
+    "name" : "name",
+    "group" : "group"
+  } ],
+  "tools" : [ {
+    "name" : "name",
+    "local_name" : "localName",
+    "display_name" : "displayName",
+    "description" : "description",
+    "category" : "category",
+    "risk_level" : "riskLevel",
+    "required_permission" : "requiredPermission",
+    "data_classification" : "dataClassification",
+    "outbound_provider_code" : "outboundProviderCode",
+    "input_schema" : {
+      "sample_key" : "sample_value"
+    },
+    "default_obligations" : {
+      "sample_key" : "sample_value"
+    }
+  } ]
+}

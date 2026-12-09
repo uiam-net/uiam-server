@@ -1,0 +1,86 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+  - property:
+      name: json.type
+      value: jsonb
+      dbms: postgresql
+  - property:
+      name: json.type
+      value: JSON
+      dbms: mysql
+
+  - changeSet:
+      id: 002-identity-attribute-values-create
+      author: uiam
+      comment: 身份属性值袋（分层存储宪法 Wave 4 后半）：identity 维 field_uuid → 公共形态值（JSON）
+      changes:
+        - createTable:
+            tableName: identity_attribute_values
+            remarks: 述人属性值袋（一身份一行；值为公共形态：select/multiselect = 选项 uuid）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: identity_id
+                  type: BIGINT
+                  remarks: uiam 内部身份 id（契约锚）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: values_json
+                  type: "${json.type}"
+                  remarks: field_uuid → 公共形态值
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+        - createIndex:
+            indexName: uk_identity_attribute_values_identity
+            tableName: identity_attribute_values
+            unique: true
+            columns:
+              - column: { name: tenant_id }
+              - column: { name: identity_id }

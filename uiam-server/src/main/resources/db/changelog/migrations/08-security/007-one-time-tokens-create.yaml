@@ -1,0 +1,137 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 007-one-time-tokens-create
+      author: uiam
+      comment: 创建一次性令牌表（Magic Link 登录/邀请/验证等通用场景）
+      changes:
+        - createTable:
+            tableName: authn_one_time_tokens
+            remarks: 一次性令牌表（Magic Link/邮箱验证/邀请链接等）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID，0表示系统级
+                  constraints:
+                    nullable: false
+              - column:
+                  name: token
+                  type: VARCHAR(128)
+                  remarks: 令牌值（不透明随机串，已哈希存储）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: purpose
+                  type: VARCHAR(50)
+                  remarks: 用途：magic_link-魔法链接登录，email_verify-邮箱验证，invite-邀请
+                  constraints:
+                    nullable: false
+              - column:
+                  name: contact
+                  type: VARCHAR(200)
+                  remarks: 联系方式（邮箱/手机号，按用途）
+              - column:
+                  name: identity_id
+                  type: BIGINT
+                  remarks: 关联身份ID（可为空，用于未知用户的注册/邀请）
+              - column:
+                  name: context
+                  type: TEXT
+                  remarks: 上下文（JSON，携带额外信息如 spaceId、role 等）
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  remarks: 状态：pending-待使用，accepted-已使用，expired-已过期，revoked-已撤销
+                  defaultValue: "pending"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: TIMESTAMP
+                  remarks: 过期时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: consumed_at
+                  type: TIMESTAMP
+                  remarks: 消费时间
+              - column:
+                  name: consumed_ip
+                  type: VARCHAR(50)
+                  remarks: 消费IP
+              - column:
+                  name: consumed_user_agent
+                  type: VARCHAR(500)
+                  remarks: 消费UA
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  remarks: 创建时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            tableName: authn_one_time_tokens
+            indexName: uq_authn_ott_token
+            columns:
+              - column:
+                  name: token
+            unique: true
+        - createIndex:
+            tableName: authn_one_time_tokens
+            indexName: idx_authn_ott_purpose
+            columns:
+              - column:
+                  name: purpose
+        - createIndex:
+            tableName: authn_one_time_tokens
+            indexName: idx_authn_ott_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: authn_one_time_tokens
+            indexName: idx_authn_ott_contact
+            columns:
+              - column:
+                  name: contact
+        - createIndex:
+            tableName: authn_one_time_tokens
+            indexName: idx_authn_ott_expires_at
+            columns:
+              - column:
+                  name: expires_at

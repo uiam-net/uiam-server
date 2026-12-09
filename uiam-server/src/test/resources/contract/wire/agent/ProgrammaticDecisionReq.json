@@ -1,0 +1,37 @@
+{
+  "agent_uuid" : "agentUuid",
+  "subject_membership_uuid" : "subjectMembershipUuid",
+  "action" : "action",
+  "tool" : {
+    "name" : "name",
+    "uuid" : "uuid",
+    "category" : "category",
+    "risk_level" : "riskLevel",
+    "target_host" : "targetHost"
+  },
+  "action_args" : {
+    "sample_key" : "sample_value"
+  },
+  "resource" : {
+    "type" : "type",
+    "uuid" : "uuid",
+    "classification" : "classification",
+    "attributes" : {
+      "sample_key" : "sample_value"
+    }
+  },
+  "context" : {
+    "biz_ref" : "bizRef",
+    "call_id" : "callId",
+    "session_uuid" : "sessionUuid",
+    "delegation_mode" : "delegationMode",
+    "entry_channel" : "entryChannel",
+    "caller_client_id" : "callerClientId",
+    "client_trust_level" : "clientTrustLevel",
+    "interaction_mode" : "interactionMode",
+    "caller_jti" : "callerJti",
+    "caller_act_chain" : "callerActChain",
+    "caller_api_key_uuid" : "callerApiKeyUuid"
+  },
+  "mandate_token" : "mandateToken"
+}

@@ -1,0 +1,17 @@
+{
+  "tenant" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  },
+  "space" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  },
+  "identity" : {
+    "uuid" : "uuid",
+    "username" : "username"
+  },
+  "membership_id" : "membershipId"
+}

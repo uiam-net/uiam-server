@@ -1,0 +1,16 @@
+{
+  "id" : "id",
+  "username" : "username",
+  "display_name" : "displayName",
+  "email" : "email",
+  "avatar" : "avatar",
+  "role_code" : "roleCode",
+  "role_level" : 1,
+  "is_platform_admin" : true,
+  "tenant_id" : "tenantId",
+  "tenant_code" : "tenantCode",
+  "tenant_name" : "tenantName",
+  "space_id" : "spaceId",
+  "space_name" : "spaceName",
+  "expires_at" : "expiresAt"
+}

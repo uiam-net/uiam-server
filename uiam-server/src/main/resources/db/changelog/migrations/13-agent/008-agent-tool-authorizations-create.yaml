@@ -1,0 +1,118 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 008-agent-tool-authorizations-create
+      author: uiam
+      comment: "2B: 创建 agent_tool_authorizations 表（Per-User/Role/Org 显式工具级 ALLOW/DENY 授权规则）"
+      changes:
+        - createTable:
+            tableName: agent_tool_authorizations
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_agent_tool_authorizations_uuid
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tool_name
+                  type: varchar(128)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: agent_id
+                  type: BIGINT
+              - column:
+                  name: subject_type
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: subject_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: effect
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: outbound_provider_code
+                  type: varchar(64)
+              - column:
+                  name: status
+                  type: smallint
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+              - column:
+                  name: updated_by
+                  type: BIGINT
+              - column:
+                  name: created_at
+                  type: timestamp(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: timestamp(3)
+        - createIndex:
+            tableName: agent_tool_authorizations
+            indexName: idx_agent_tool_authz_t_tool_s
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: tool_name
+              - column:
+                  name: status
+        - createIndex:
+            tableName: agent_tool_authorizations
+            indexName: idx_agent_tool_authz_t_subj
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: subject_type
+              - column:
+                  name: subject_id

@@ -1,0 +1,49 @@
+{
+  "user_id" : "userId",
+  "username" : "username",
+  "display_name" : "displayName",
+  "baseline_days" : 1,
+  "current_days" : 1,
+  "baseline" : {
+    "total_actions" : 1,
+    "success_count" : 1,
+    "failure_count" : 1,
+    "failure_rate" : 1.0,
+    "distinct_modules" : 1,
+    "distinct_ips" : 1,
+    "off_hours_count" : 1,
+    "top_actions" : [ {
+      "action" : "action",
+      "count" : 1
+    } ],
+    "top_modules" : [ {
+      "module" : "module",
+      "count" : 1
+    } ]
+  },
+  "current" : {
+    "total_actions" : 1,
+    "success_count" : 1,
+    "failure_count" : 1,
+    "failure_rate" : 1.0,
+    "distinct_modules" : 1,
+    "distinct_ips" : 1,
+    "off_hours_count" : 1,
+    "top_actions" : [ {
+      "action" : "action",
+      "count" : 1
+    } ],
+    "top_modules" : [ {
+      "module" : "module",
+      "count" : 1
+    } ]
+  },
+  "current_considered" : 1,
+  "current_truncated" : true,
+  "baseline_considered" : 1,
+  "baseline_truncated" : true,
+  "findings" : "findings",
+  "risk_items" : [ "riskItems" ],
+  "disclaimer" : "disclaimer",
+  "status" : "status"
+}

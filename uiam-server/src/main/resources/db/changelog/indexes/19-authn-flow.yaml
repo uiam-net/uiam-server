@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/migrations/19-authn-flow/001-authn-flows-create.yaml
+  - include:
+      file: db/changelog/migrations/19-authn-flow/002-authn-stages-create.yaml
+  - include:
+      file: db/changelog/migrations/19-authn-flow/003-authn-flow-stage-bindings-create.yaml
+  - include:
+      file: db/changelog/migrations/19-authn-flow/004-authn-policies-create.yaml
+  - include:
+      file: db/changelog/migrations/19-authn-flow/005-authn-flow-policy-bindings-create.yaml
+  - include:
+      file: db/changelog/migrations/19-authn-flow/006-authn-app-flow-bindings-create.yaml

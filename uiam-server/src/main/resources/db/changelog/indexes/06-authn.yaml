@@ -1,0 +1,13 @@
+databaseChangeLog:
+  # ================================================================================================
+  # 业务域 06: 认证 — OAuth2 运行时（授权/同意/令牌交换日志，依赖 05）
+  # ================================================================================================
+
+  - include:
+      file: db/changelog/migrations/06-authn/001-oauth2-authorization-create.yaml
+
+  - include:
+      file: db/changelog/migrations/06-authn/002-oauth2-authorization-consent-create.yaml
+
+  - include:
+      file: db/changelog/migrations/06-authn/003-token-exchange-logs-create.yaml

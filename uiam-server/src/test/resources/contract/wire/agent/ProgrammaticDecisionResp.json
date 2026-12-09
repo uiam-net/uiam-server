@@ -1,0 +1,23 @@
+{
+  "decision_id" : "decisionId",
+  "allowed" : true,
+  "decision" : "decision",
+  "reason_code" : "reasonCode",
+  "reason_message" : "reasonMessage",
+  "effective_autonomy_level" : "effectiveAutonomyLevel",
+  "obligations" : {
+    "sample_key" : "sample_value"
+  },
+  "remediation" : {
+    "type" : "type",
+    "approval_id" : "approvalId",
+    "approval_url" : "approvalUrl",
+    "approver_routing" : "approverRouting",
+    "sod_enforced" : true,
+    "args_sha256" : "argsSha256",
+    "consent_url" : "consentUrl",
+    "provider_code" : "providerCode",
+    "retry_after_seconds" : 1
+  },
+  "evaluated_layers" : [ "evaluatedLayers" ]
+}

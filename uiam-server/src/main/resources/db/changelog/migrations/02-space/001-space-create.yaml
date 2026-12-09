@@ -1,0 +1,336 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 001-space-create
+      author: uiam
+      comment: 创建空间表 - P0 核心基础设施
+      changes:
+        - createTable:
+            tableName: tenant_spaces
+            remarks: 空间表 - 租户下的工作空间（项目、部门、团队）
+            columns:
+              # === 核心标识 ===
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: code
+                  type: VARCHAR(50)
+                  remarks: 空间代码（租户内唯一）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+                  remarks: 空间名称
+                  constraints:
+                    nullable: false
+
+              # === 分类字段 ===
+              - column:
+                  name: type
+                  type: VARCHAR(20)
+                  remarks: 空间类型：project-项目，department-部门，team-团队
+                  defaultValue: "project"
+              - column:
+                  name: mode
+                  type: VARCHAR(20)
+                  remarks: 空间模式：eiam-企业员工认证，ciam-消费者用户认证
+                  defaultValue: "eiam"
+              - column:
+                  name: protection
+                  type: VARCHAR(20)
+                  remarks: 保护级别：SYSTEM-系统内置（不可删除），CUSTOM-用户创建
+                  defaultValue: 'CUSTOM'
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tier
+                  type: VARCHAR(20)
+                  remarks: 空间分级：system/tenant/workspace/resource，控制Console访问和内置角色
+                  defaultValue: 'tenant'
+                  constraints:
+                    nullable: false
+
+              # === 基础信息 ===
+              - column:
+                  name: description
+                  type: VARCHAR(500)
+                  remarks: 空间描述
+              - column:
+                  name: status
+                  type: SMALLINT
+                  remarks: 状态：0-禁用，1-启用
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: owner_id
+                  type: BIGINT
+                  remarks: 所有者用户ID
+              - column:
+                  name: parent_id
+                  type: BIGINT
+                  remarks: 父空间ID（支持空间层级）
+              - column:
+                  name: settings
+                  type: TEXT
+                  remarks: 空间配置 (JSON格式，包含密码策略等)
+              - column:
+                  name: is_suspended
+                  type: BOOLEAN
+                  remarks: 是否已暂停
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+
+              # === EIAM/CIAM 功能开关 ===
+              - column:
+                  name: enable_organization
+                  type: BOOLEAN
+                  remarks: 是否启用组织架构（仅EIAM有效）
+                  defaultValueBoolean: false
+              - column:
+                  name: enable_permission
+                  type: BOOLEAN
+                  remarks: 是否启用权限管理
+                  defaultValueBoolean: true
+              - column:
+                  name: enable_self_registration
+                  type: BOOLEAN
+                  remarks: 是否启用用户自助注册（仅CIAM有效）
+                  defaultValueBoolean: false
+              - column:
+                  name: enable_social_login
+                  type: BOOLEAN
+                  remarks: 是否启用社交登录（仅CIAM有效）
+                  defaultValueBoolean: false
+              - column:
+                  name: mode_switched_at
+                  type: DATETIME
+                  remarks: 模式最后切换时间
+              - column:
+                  name: mode_switched_by
+                  type: VARCHAR(64)
+                  remarks: 模式切换操作人ID
+
+              # === Passkey 配置 ===
+              - column:
+                  name: passkey_enabled
+                  type: BOOLEAN
+                  remarks: 是否启用 Passkey 登录
+                  defaultValueBoolean: false
+              - column:
+                  name: passkey_rp_id
+                  type: VARCHAR(100)
+                  remarks: Passkey RP ID（Relying Party ID）
+              - column:
+                  name: passkey_rp_name
+                  type: VARCHAR(200)
+                  remarks: Passkey RP 显示名称
+              - column:
+                  name: passkey_rp_origin
+                  type: VARCHAR(500)
+                  remarks: Passkey 源（Origin）
+              - column:
+                  name: passkey_timeout
+                  type: INT
+                  remarks: Passkey 认证超时时间（秒）
+              - column:
+                  name: passkey_user_verification
+                  type: VARCHAR(20)
+                  remarks: Passkey 用户验证要求：required, preferred, discouraged
+              - column:
+                  name: passkey_attestation
+                  type: VARCHAR(20)
+                  remarks: Passkey 证明类型：none, indirect, direct, enterprise
+
+              # === 密码策略 ===
+              - column:
+                  name: password_min_length
+                  type: INT
+                  remarks: 密码最小长度
+                  defaultValueNumeric: 8
+              - column:
+                  name: password_max_length
+                  type: INT
+                  remarks: 密码最大长度
+                  defaultValueNumeric: 128
+              - column:
+                  name: password_require_uppercase
+                  type: BOOLEAN
+                  remarks: 是否要求大写字母
+                  defaultValueBoolean: true
+              - column:
+                  name: password_require_lowercase
+                  type: BOOLEAN
+                  remarks: 是否要求小写字母
+                  defaultValueBoolean: true
+              - column:
+                  name: password_require_digit
+                  type: BOOLEAN
+                  remarks: 是否要求数字
+                  defaultValueBoolean: true
+              - column:
+                  name: password_require_special
+                  type: BOOLEAN
+                  remarks: 是否要求特殊字符
+                  defaultValueBoolean: false
+              - column:
+                  name: password_bcrypt_strength
+                  type: INT
+                  remarks: BCrypt 加密强度（4-31）
+                  defaultValueNumeric: 10
+              - column:
+                  name: password_history_count
+                  type: INT
+                  remarks: 密码历史记录数（防止重复使用旧密码）
+                  defaultValueNumeric: 5
+              - column:
+                  name: password_expire_days
+                  type: INT
+                  remarks: 密码过期天数（0 表示永不过期）
+                  defaultValueNumeric: 0
+              - column:
+                  name: password_expire_reminder_days
+                  type: INT
+                  remarks: 密码过期前提醒天数
+                  defaultValueNumeric: 7
+              - column:
+                  name: password_forbid_username
+                  type: BOOLEAN
+                  remarks: 是否禁止密码包含用户名
+                  defaultValueBoolean: true
+              - column:
+                  name: password_forbid_common
+                  type: BOOLEAN
+                  remarks: 是否禁止常见弱密码
+                  defaultValueBoolean: true
+
+              # === 审计字段 ===
+              # === 多模型授权（2026-09-16，绑定事实源） ===
+              - column:
+                  name: authz_model
+                  type: VARCHAR(20)
+                  remarks: 绑定的授权模型：rbac/abac/acl（多模型权限系统绑定事实源）
+                  defaultValue: "rbac"
+                  constraints:
+                    nullable: false
+
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+                  remarks: 删除人ID
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  remarks: 创建时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  remarks: 更新时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: DATETIME
+                  remarks: 删除时间
+
+        # === 索引 ===
+        - createIndex:
+            tableName: tenant_spaces
+            indexName: idx_spaces_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: tenant_spaces
+            indexName: idx_spaces_code
+            columns:
+              - column:
+                  name: code
+        - createIndex:
+            tableName: tenant_spaces
+            indexName: idx_spaces_type
+            columns:
+              - column:
+                  name: type
+        - createIndex:
+            tableName: tenant_spaces
+            indexName: idx_spaces_owner_id
+            columns:
+              - column:
+                  name: owner_id
+        - createIndex:
+            tableName: tenant_spaces
+            indexName: idx_spaces_parent_id
+            columns:
+              - column:
+                  name: parent_id
+        - createIndex:
+            tableName: tenant_spaces
+            indexName: idx_spaces_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: tenant_spaces
+            indexName: idx_spaces_deleted_at
+            columns:
+              - column:
+                  name: deleted_at
+        - createIndex:
+            tableName: tenant_spaces
+            indexName: idx_spaces_authz_model
+            columns:
+              - column:
+                  name: authz_model
+        - addUniqueConstraint:
+            tableName: tenant_spaces
+            columnNames: tenant_id, code
+            constraintName: uk_spaces_tenant_code

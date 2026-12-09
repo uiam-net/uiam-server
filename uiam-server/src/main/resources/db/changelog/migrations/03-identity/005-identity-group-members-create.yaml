@@ -1,0 +1,124 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 005-identity-group-members-create
+      author: uiam
+      comment: 创建用户组成员关联表 - P0 核心基础设施
+      changes:
+        - createTable:
+            tableName: identity_group_members
+            remarks: 用户组成员关联表
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_group_id
+                  type: BIGINT
+                  remarks: 用户组ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  remarks: 用户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: is_leader
+                  type: BOOLEAN
+                  remarks: 是否为组长
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: joined_at
+                  type: TIMESTAMP
+                  remarks: 加入时间
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+                  remarks: 删除人ID
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  remarks: 创建时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  remarks: 更新时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP(3)
+                  remarks: 删除时间
+
+        # 创建索引
+        - createIndex:
+            tableName: identity_group_members
+            indexName: idx_group_members_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+
+        - createIndex:
+            tableName: identity_group_members
+            indexName: idx_group_members_group_id
+            columns:
+              - column:
+                  name: user_group_id
+
+        - createIndex:
+            tableName: identity_group_members
+            indexName: idx_group_members_user_id
+            columns:
+              - column:
+                  name: user_id

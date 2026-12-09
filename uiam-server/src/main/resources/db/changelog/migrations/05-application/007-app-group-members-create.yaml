@@ -1,0 +1,93 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 007-app-group-members-create
+      author: uiam
+      comment: 创建应用-分组关联表（authn_app_group_members）—— 补全 application_app_groups 的多对多关系
+      changes:
+        - createTable:
+            tableName: authn_app_group_members
+            remarks: |
+              应用-分组关联表
+              一个应用可属多个分组，一个分组可含多个应用
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: group_id
+                  type: BIGINT
+                  remarks: 分组ID (FK → application_app_groups.id)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: app_id
+                  type: BIGINT
+                  remarks: 应用ID (FK → authn_applications.id)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sort_order
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP(3)
+                  constraints:
+                    nullable: true
+
+        - createIndex:
+            tableName: authn_app_group_members
+            indexName: idx_app_group_member_app
+            columns:
+              - column:
+                  name: app_id
+        - addUniqueConstraint:
+            tableName: authn_app_group_members
+            columnNames: tenant_id, group_id, app_id, deleted_at
+            constraintName: uk_app_group_member

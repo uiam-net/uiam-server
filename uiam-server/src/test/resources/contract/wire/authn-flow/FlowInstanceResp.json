@@ -1,0 +1,66 @@
+{
+  "flow_token" : "flowToken",
+  "state" : "state",
+  "flow" : {
+    "slug" : "slug",
+    "name" : "name",
+    "designation" : "designation"
+  },
+  "current_stage" : {
+    "binding_uuid" : "bindingUuid",
+    "stage_type" : "stageType",
+    "title" : "title",
+    "payload" : {
+      "show_tenant_code" : true,
+      "method_options" : [ {
+        "type" : "type",
+        "label" : "label",
+        "connector_type" : "connectorType"
+      } ],
+      "factor_types" : [ "factorTypes" ],
+      "mask_dest" : "maskDest",
+      "tenants" : [ {
+        "uuid" : "uuid",
+        "code" : "code",
+        "name" : "name"
+      } ],
+      "launch" : {
+        "mode" : "mode",
+        "auth_url" : "authUrl",
+        "sdk_url" : "sdkUrl",
+        "state" : "state",
+        "params" : {
+          "sample_key" : "sample_value"
+        }
+      },
+      "space_id" : "spaceId",
+      "self_signup_enabled" : true,
+      "tenant_locked" : true
+    }
+  },
+  "passed_evidence" : [ "passedEvidence" ],
+  "tenant" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  },
+  "denial_reason" : "denialReason",
+  "result" : {
+    "access_token" : "accessToken",
+    "refresh_token" : "refreshToken",
+    "token_type" : "tokenType",
+    "expires_in" : 1,
+    "user" : {
+      "user_id" : "userId",
+      "username" : "username",
+      "nickname" : "nickname",
+      "email" : "email",
+      "phone" : "phone",
+      "avatar" : "avatar",
+      "tenant_id" : "tenantId",
+      "tenant_code" : "tenantCode",
+      "tenant_name" : "tenantName",
+      "space_id" : "spaceId"
+    }
+  }
+}

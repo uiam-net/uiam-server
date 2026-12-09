@@ -1,0 +1,135 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 003-tenant-domain-create
+      author: uiam
+      comment: 创建租户自定义域名表
+      changes:
+        - createTable:
+            tableName: tenant_domains
+            remarks: 租户自定义域名表
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID
+                  constraints:
+                    nullable: false
+              # domain 的唯一性由下方具名唯一索引 idx_tenant_domains_domain 保证（不再叠加列级 unique）
+              - column:
+                  name: domain
+                  type: VARCHAR(255)
+                  remarks: 自定义域名
+                  constraints:
+                    nullable: false
+              - column:
+                  name: verified
+                  type: BOOLEAN
+                  remarks: 是否已验证
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: ssl_enabled
+                  type: BOOLEAN
+                  remarks: 是否启用SSL
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: ssl_cert
+                  type: TEXT
+                  remarks: SSL证书
+              - column:
+                  name: ssl_key
+                  type: TEXT
+                  remarks: SSL私钥
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+                  remarks: 删除人ID
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  remarks: 创建时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  remarks: 更新时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: DATETIME
+                  remarks: 删除时间
+        - addForeignKeyConstraint:
+            baseTableName: tenant_domains
+            baseColumnNames: tenant_id
+            referencedTableName: tenant_tenants
+            referencedColumnNames: id
+            constraintName: fk_tenant_domain_tenant
+            onUpdate: RESTRICT
+            onDelete: CASCADE
+        - createIndex:
+            tableName: tenant_domains
+            indexName: idx_tenant_domains_domain
+            columns:
+              - column:
+                  name: domain
+            unique: true
+        - createIndex:
+            tableName: tenant_domains
+            indexName: idx_tenant_domains_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: tenant_domains
+            indexName: idx_tenant_domains_deleted_at
+            columns:
+              - column:
+                  name: deleted_at

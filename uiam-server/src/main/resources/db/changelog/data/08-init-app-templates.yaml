@@ -1,0 +1,54 @@
+databaseChangeLog:
+  # 应用模板目录种子（spec 2026-09-08 §二矩阵/§七清单）：11 个内置模板，
+  # 8 个 P1 启用（gitlab/gitea/grafana/jenkins/nextcloud/outline/feishu/dingtalk）+
+  # 3 个 SAML 占位停用（confluence-dc/jira-dc/github-ec，P2 转正）。
+  # 冲突键为主键 code。config_schema/default_paths 为紧凑 JSON 文本（无单引号，规避 SQL 转义），
+  # {占位} 在模板实例化时以配置值渲染；docs_url 取 spec §二官方文档 sources。
+  - changeSet:
+      id: data-app-templates-init-mysql
+      author: uiam
+      comment: 初始化应用模板目录种子（MySQL，布尔写 1/0）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO uiam_app_templates (code, name, category, protocol, icon_url, docs_url, config_schema, default_paths, sort_order, enabled) VALUES
+              ('gitlab', 'GitLab 自建', '代码托管', 'OIDC', '/icons/gitlab.svg', 'https://docs.gitlab.com/administration/auth/oidc/', '[{"key":"domain","label":"GitLab 域名","type":"string","required":true,"placeholder":"https://gitlab.example.com"},{"key":"appName","label":"omniauth provider 名","type":"string","required":true,"default":"oidc"}]', '{"redirectUri":"/users/auth/{appName}/callback"}', 10, 1),
+              ('gitea', 'Gitea', '代码托管', 'OIDC', '/icons/gitea.svg', 'https://docs.gitea.com/administration/authentication/', '[{"key":"domain","label":"Gitea 域名","type":"string","required":true,"placeholder":"https://gitea.example.com"},{"key":"appName","label":"OAuth2 provider 名","type":"string","required":true,"default":"oidc"}]', '{"redirectUri":"/user/oauth2/{appName}/callback"}', 20, 1),
+              ('grafana', 'Grafana', '可观测', 'OIDC', '/icons/grafana.svg', 'https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/', '[{"key":"domain","label":"Grafana 域名","type":"string","required":true,"placeholder":"https://grafana.example.com"}]', '{"redirectUri":"/login/generic_oauth"}', 30, 1),
+              ('jenkins', 'Jenkins', 'CI-CD', 'OIDC', '/icons/jenkins.svg', 'https://plugins.jenkins.io/oic-auth/', '[{"key":"domain","label":"Jenkins 域名","type":"string","required":true,"placeholder":"https://jenkins.example.com"}]', '{"acs":"{domain}/securityRealm/finishLogin","entityId":"{domain}/securityRealm/finishLogin","metadata":"{domain}/securityRealm/metadata"}', 40, 1),
+              ('nextcloud', 'Nextcloud', '网盘', 'OIDC', '/icons/nextcloud.svg', 'https://docs.nextcloud.com/server/stable/admin_manual/configuration_user/user_auth_oidc.html', '[{"key":"domain","label":"Nextcloud 域名","type":"string","required":true,"placeholder":"https://nextcloud.example.com"}]', '{"redirectUri":"/index.php/apps/user_oidc/redirect"}', 50, 1),
+              ('outline', 'Outline', '文档', 'OIDC', '/icons/outline.svg', 'https://docs.getoutline.com/s/hosting/doc/oidc-8CPBm6uC0I', '[{"key":"domain","label":"Outline 域名","type":"string","required":true,"placeholder":"https://outline.example.com"}]', '{"redirectUri":"/auth/oidc.callback"}', 60, 1),
+              ('feishu', '飞书', 'IM 协同', 'LINK', '/icons/feishu.svg', 'https://www.larksuite.com/hc/zh-CN/articles/360048487935', '[{"key":"workbenchUrl","label":"飞书工作台链接","type":"string","required":true,"placeholder":"https://xxx.feishu.cn/app/xxx"}]', '{"launchUrl":"{workbenchUrl}"}', 70, 1),
+              ('dingtalk', '钉钉', 'IM 协同', 'LINK', '/icons/dingtalk.svg', 'https://open.dingtalk.com/document/orgapp-server/sso-overview', '[{"key":"workbenchUrl","label":"钉钉工作台链接","type":"string","required":true,"placeholder":"https://xxx.dingtalk.com/app/xxx"}]', '{"launchUrl":"{workbenchUrl}"}', 80, 1),
+              ('confluence-dc', 'Confluence DC', '文档', 'SAML', '/icons/confluence.svg', 'https://confluence.atlassian.com/enterprise/saml-single-sign-on-for-atlassian-data-center-applications-857050705.html', '[{"key":"domain","label":"Confluence DC 域名","type":"string","required":true,"placeholder":"https://confluence.example.com"}]', '{"acs":"{domain}/plugins/servlet/saml/auth","entityId":"{domain}"}', 90, 0),
+              ('jira-dc', 'Jira DC', '研发管理', 'SAML', '/icons/jira.svg', 'https://confluence.atlassian.com/enterprise/saml-single-sign-on-for-atlassian-data-center-applications-857050705.html', '[{"key":"domain","label":"Jira DC 域名","type":"string","required":true,"placeholder":"https://jira.example.com"}]', '{"acs":"{domain}/plugins/servlet/saml/auth","entityId":"{domain}"}', 100, 0),
+              ('github-ec', 'GitHub 企业云', '代码托管', 'SAML', '/icons/github.svg', 'https://docs.github.com/en/enterprise-cloud@latest/admin/managing-iam/iam-configuration-reference/saml-configuration-reference', '[{"key":"domain","label":"GitHub 域名","type":"string","required":true,"default":"https://github.com"},{"key":"org","label":"组织名","type":"string","required":true},{"key":"slug","label":"企业 slug","type":"string","required":true,"help":"Enterprise slug，见企业设置页"}]', '{"acs":"{domain}/orgs/{org}/saml/consume","entityId":"https://github.com/enterprises/{slug}"}', 110, 0);
+
+  - changeSet:
+      id: data-app-templates-init-pg
+      author: uiam
+      comment: 初始化应用模板目录种子（PostgreSQL，布尔写 TRUE/FALSE）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO uiam_app_templates (code, name, category, protocol, icon_url, docs_url, config_schema, default_paths, sort_order, enabled) VALUES
+              ('gitlab', 'GitLab 自建', '代码托管', 'OIDC', '/icons/gitlab.svg', 'https://docs.gitlab.com/administration/auth/oidc/', '[{"key":"domain","label":"GitLab 域名","type":"string","required":true,"placeholder":"https://gitlab.example.com"},{"key":"appName","label":"omniauth provider 名","type":"string","required":true,"default":"oidc"}]', '{"redirectUri":"/users/auth/{appName}/callback"}', 10, TRUE),
+              ('gitea', 'Gitea', '代码托管', 'OIDC', '/icons/gitea.svg', 'https://docs.gitea.com/administration/authentication/', '[{"key":"domain","label":"Gitea 域名","type":"string","required":true,"placeholder":"https://gitea.example.com"},{"key":"appName","label":"OAuth2 provider 名","type":"string","required":true,"default":"oidc"}]', '{"redirectUri":"/user/oauth2/{appName}/callback"}', 20, TRUE),
+              ('grafana', 'Grafana', '可观测', 'OIDC', '/icons/grafana.svg', 'https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/', '[{"key":"domain","label":"Grafana 域名","type":"string","required":true,"placeholder":"https://grafana.example.com"}]', '{"redirectUri":"/login/generic_oauth"}', 30, TRUE),
+              ('jenkins', 'Jenkins', 'CI-CD', 'OIDC', '/icons/jenkins.svg', 'https://plugins.jenkins.io/oic-auth/', '[{"key":"domain","label":"Jenkins 域名","type":"string","required":true,"placeholder":"https://jenkins.example.com"}]', '{"acs":"{domain}/securityRealm/finishLogin","entityId":"{domain}/securityRealm/finishLogin","metadata":"{domain}/securityRealm/metadata"}', 40, TRUE),
+              ('nextcloud', 'Nextcloud', '网盘', 'OIDC', '/icons/nextcloud.svg', 'https://docs.nextcloud.com/server/stable/admin_manual/configuration_user/user_auth_oidc.html', '[{"key":"domain","label":"Nextcloud 域名","type":"string","required":true,"placeholder":"https://nextcloud.example.com"}]', '{"redirectUri":"/index.php/apps/user_oidc/redirect"}', 50, TRUE),
+              ('outline', 'Outline', '文档', 'OIDC', '/icons/outline.svg', 'https://docs.getoutline.com/s/hosting/doc/oidc-8CPBm6uC0I', '[{"key":"domain","label":"Outline 域名","type":"string","required":true,"placeholder":"https://outline.example.com"}]', '{"redirectUri":"/auth/oidc.callback"}', 60, TRUE),
+              ('feishu', '飞书', 'IM 协同', 'LINK', '/icons/feishu.svg', 'https://www.larksuite.com/hc/zh-CN/articles/360048487935', '[{"key":"workbenchUrl","label":"飞书工作台链接","type":"string","required":true,"placeholder":"https://xxx.feishu.cn/app/xxx"}]', '{"launchUrl":"{workbenchUrl}"}', 70, TRUE),
+              ('dingtalk', '钉钉', 'IM 协同', 'LINK', '/icons/dingtalk.svg', 'https://open.dingtalk.com/document/orgapp-server/sso-overview', '[{"key":"workbenchUrl","label":"钉钉工作台链接","type":"string","required":true,"placeholder":"https://xxx.dingtalk.com/app/xxx"}]', '{"launchUrl":"{workbenchUrl}"}', 80, TRUE),
+              ('confluence-dc', 'Confluence DC', '文档', 'SAML', '/icons/confluence.svg', 'https://confluence.atlassian.com/enterprise/saml-single-sign-on-for-atlassian-data-center-applications-857050705.html', '[{"key":"domain","label":"Confluence DC 域名","type":"string","required":true,"placeholder":"https://confluence.example.com"}]', '{"acs":"{domain}/plugins/servlet/saml/auth","entityId":"{domain}"}', 90, FALSE),
+              ('jira-dc', 'Jira DC', '研发管理', 'SAML', '/icons/jira.svg', 'https://confluence.atlassian.com/enterprise/saml-single-sign-on-for-atlassian-data-center-applications-857050705.html', '[{"key":"domain","label":"Jira DC 域名","type":"string","required":true,"placeholder":"https://jira.example.com"}]', '{"acs":"{domain}/plugins/servlet/saml/auth","entityId":"{domain}"}', 100, FALSE),
+              ('github-ec', 'GitHub 企业云', '代码托管', 'SAML', '/icons/github.svg', 'https://docs.github.com/en/enterprise-cloud@latest/admin/managing-iam/iam-configuration-reference/saml-configuration-reference', '[{"key":"domain","label":"GitHub 域名","type":"string","required":true,"default":"https://github.com"},{"key":"org","label":"组织名","type":"string","required":true},{"key":"slug","label":"企业 slug","type":"string","required":true,"help":"Enterprise slug，见企业设置页"}]', '{"acs":"{domain}/orgs/{org}/saml/consume","entityId":"https://github.com/enterprises/{slug}"}', 110, FALSE)
+              ON CONFLICT (code) DO NOTHING;

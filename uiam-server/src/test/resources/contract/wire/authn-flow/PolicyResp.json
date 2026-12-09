@@ -1,0 +1,8 @@
+{
+  "uuid" : "uuid",
+  "name" : "name",
+  "mode" : "mode",
+  "condition" : "condition",
+  "enabled" : true,
+  "space_uuid" : "spaceUuid"
+}

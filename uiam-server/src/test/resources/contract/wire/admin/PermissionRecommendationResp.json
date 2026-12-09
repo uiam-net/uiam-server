@@ -1,0 +1,17 @@
+{
+  "requirement" : "requirement",
+  "summary" : "summary",
+  "recommendations" : [ {
+    "permission" : {
+      "uuid" : "uuid",
+      "code" : "code",
+      "name" : "name",
+      "type" : "type"
+    },
+    "reason" : "reason"
+  } ],
+  "considered_count" : 1,
+  "truncated" : true,
+  "disclaimer" : "disclaimer",
+  "status" : "status"
+}

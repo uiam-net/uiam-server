@@ -1,0 +1,239 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 001-oauth2-authorization-create
+      author: uiam
+      comment: 创建 OAuth2 授权表（BIGINT ID，自定义持久化实现；含 access/refresh token hash 检索列）
+      changes:
+        # 创建 authn_oauth2_authorizations 表（完整的 35 列）
+        # 注意：大字段使用 TEXT 类型避免 MySQL 行大小限制 (65535 字节)
+        - createTable:
+            tableName: authn_oauth2_authorizations
+            remarks: OAuth2 授权表 - Spring Authorization Server 完整实现（使用 BIGINT ID）
+            columns:
+              # 基础列
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: registered_client_id
+                  type: VARCHAR(255)
+                  remarks: 注册客户端ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: principal_name
+                  type: VARCHAR(255)
+                  remarks: 用户名
+                  constraints:
+                    nullable: false
+              - column:
+                  name: authorization_grant_type
+                  type: VARCHAR(255)
+                  remarks: 授权类型
+                  constraints:
+                    nullable: false
+
+              # 属性列（使用 TEXT 避免行大小限制）
+              - column:
+                  name: authorized_scopes
+                  type: TEXT
+                  remarks: 授权范围
+              - column:
+                  name: attributes
+                  type: TEXT
+                  remarks: 属性（JSON）
+              - column:
+                  name: state
+                  type: VARCHAR(500)
+                  remarks: 状态
+
+              # 授权码列（完整 4 列，value 使用 TEXT）
+              - column:
+                  name: authorization_code_value
+                  type: TEXT
+                  remarks: 授权码值
+              - column:
+                  name: authorization_code_issued_at
+                  type: TIMESTAMP
+                  remarks: 授权码签发时间
+              - column:
+                  name: authorization_code_expires_at
+                  type: TIMESTAMP
+                  remarks: 授权码过期时间
+              - column:
+                  name: authorization_code_metadata
+                  type: TEXT
+                  remarks: 授权码元数据
+
+              # 访问令牌列（完整 6 列，value 和 metadata 使用 TEXT）
+              - column:
+                  name: access_token_value
+                  type: TEXT
+                  remarks: 访问令牌值
+              - column:
+                  name: access_token_issued_at
+                  type: TIMESTAMP
+                  remarks: 访问令牌签发时间
+              - column:
+                  name: access_token_expires_at
+                  type: TIMESTAMP
+                  remarks: 访问令牌过期时间
+              - column:
+                  name: access_token_metadata
+                  type: TEXT
+                  remarks: 访问令牌元数据
+              - column:
+                  name: access_token_type
+                  type: VARCHAR(255)
+                  remarks: 访问令牌类型
+              - column:
+                  name: access_token_scopes
+                  type: TEXT
+                  remarks: 访问令牌范围
+              - column:
+                  name: access_token_hash
+                  type: CHAR(64)
+                  remarks: access_token_value 的 SHA-256 hex（新授权写入，按哈希检索免全表扫描明文列）
+
+              # OIDC ID Token 列（4 列，value 和 metadata 使用 TEXT）
+              - column:
+                  name: oidc_id_token_value
+                  type: TEXT
+                  remarks: OIDC ID Token 值
+              - column:
+                  name: oidc_id_token_issued_at
+                  type: TIMESTAMP
+                  remarks: OIDC ID Token 签发时间
+              - column:
+                  name: oidc_id_token_expires_at
+                  type: TIMESTAMP
+                  remarks: OIDC ID Token 过期时间
+              - column:
+                  name: oidc_id_token_metadata
+                  type: TEXT
+                  remarks: OIDC ID Token 元数据
+
+              # 刷新令牌列（完整 4 列，value 和 metadata 使用 TEXT）
+              - column:
+                  name: refresh_token_value
+                  type: TEXT
+                  remarks: 刷新令牌值
+              - column:
+                  name: refresh_token_issued_at
+                  type: TIMESTAMP
+                  remarks: 刷新令牌签发时间
+              - column:
+                  name: refresh_token_expires_at
+                  type: TIMESTAMP
+                  remarks: 刷新令牌过期时间
+              - column:
+                  name: refresh_token_metadata
+                  type: TEXT
+                  remarks: 刷新令牌元数据
+              - column:
+                  name: refresh_token_hash
+                  type: CHAR(64)
+                  remarks: refresh_token_value 的 SHA-256 hex
+
+              # 用户码列（4 列，value 和 metadata 使用 TEXT）
+              - column:
+                  name: user_code_value
+                  type: TEXT
+                  remarks: 用户码值
+              - column:
+                  name: user_code_issued_at
+                  type: TIMESTAMP
+                  remarks: 用户码签发时间
+              - column:
+                  name: user_code_expires_at
+                  type: TIMESTAMP
+                  remarks: 用户码过期时间
+              - column:
+                  name: user_code_metadata
+                  type: TEXT
+                  remarks: 用户码元数据
+
+              # 设备码列（4 列，value 和 metadata 使用 TEXT）
+              - column:
+                  name: device_code_value
+                  type: TEXT
+                  remarks: 设备码值
+              - column:
+                  name: device_code_issued_at
+                  type: TIMESTAMP
+                  remarks: 设备码签发时间
+              - column:
+                  name: device_code_expires_at
+                  type: TIMESTAMP
+                  remarks: 设备码过期时间
+              - column:
+                  name: device_code_metadata
+                  type: TEXT
+                  remarks: 设备码元数据
+
+        # 创建索引
+        - createIndex:
+            tableName: authn_oauth2_authorizations
+            indexName: idx_oauth2_authz_registered_client_id
+            columns:
+              - column:
+                  name: registered_client_id
+        - createIndex:
+            tableName: authn_oauth2_authorizations
+            indexName: idx_oauth2_authz_principal_name
+            columns:
+              - column:
+                  name: principal_name
+        - addUniqueConstraint:
+            tableName: authn_oauth2_authorizations
+            columnNames: uuid
+            constraintName: uk_authn_oauth2_authorizations_uuid
+        - createIndex:
+            tableName: authn_oauth2_authorizations
+            indexName: idx_oauth2_authz_state
+            columns:
+              - column:
+                  name: state
+        - createIndex:
+            tableName: authn_oauth2_authorizations
+            indexName: idx_oauth2_authz_access_token_hash
+            columns:
+              - column:
+                  name: access_token_hash
+        - createIndex:
+            tableName: authn_oauth2_authorizations
+            indexName: idx_oauth2_authz_refresh_token_hash
+            columns:
+              - column:
+                  name: refresh_token_hash

@@ -1,0 +1,56 @@
+databaseChangeLog:
+  # 扩展属性（attribute，id 300100-300105）与字典词条（taxonomy_term，id 300106-300110）权限，
+  # 均为 space 级系统预置（tenant_id=0）。attribute 六项历史上以 custom_field 之名插入后更名，
+  # 全新安装直接写入终名，id 保持不变（角色按 id 关联授权）。
+  - changeSet:
+      id: data-attribute-permissions-init-mysql
+      author: uiam
+      comment: 初始化扩展属性与字典词条权限（space 级）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              -- 扩展属性（space）
+              (300100, '0196a5a1-0002-7000-8000-000000000001', 0, NULL, 'tenant:attribute:list',   '查看扩展属性', '查看扩展属性列表',   'attribute',     'list', NULL, NULL,   'menu', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300101, '0196a5a1-0002-7000-8000-000000000002', 0, NULL, 'tenant:attribute:view',   '查看属性详情', '查看扩展属性详情',   'attribute',     'view', '/admv1/attributes/{id}', 'GET',   'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300102, '0196a5a1-0002-7000-8000-000000000003', 0, NULL, 'tenant:attribute:create', '创建扩展属性', '新增扩展属性定义',   'attribute',     'create', '/admv1/attributes', 'POST', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300103, '0196a5a1-0002-7000-8000-000000000004', 0, NULL, 'tenant:attribute:update', '更新扩展属性', '更新扩展属性定义',   'attribute',     'update', '/admv1/attributes/{id}', 'PATCH', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300104, '0196a5a1-0002-7000-8000-000000000005', 0, NULL, 'tenant:attribute:delete', '删除扩展属性', '删除扩展属性定义',   'attribute',     'delete', '/admv1/attributes/{id}', 'DELETE', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300105, '0196a5a1-0002-7000-8000-000000000006', 0, NULL, 'tenant:attribute:sort',   '属性排序',     '调整扩展属性顺序',   'attribute',     'sort', '/admv1/attributes/sort', 'PUT',   'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 字典词条（space）
+              (300106, '0196a5a1-0002-7000-8000-000000000007', 0, NULL, 'tenant:taxonomy_term:list',   '查看字典词条', '查看字典词条树',       'taxonomy_term', 'list', NULL, NULL,   'menu', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300107, '0196a5a1-0002-7000-8000-000000000008', 0, NULL, 'tenant:taxonomy_term:view',   '查看词条详情', '查看字典词条详情',     'taxonomy_term', 'view', '/admv1/metadata/taxonomy-terms/{id}', 'GET',   'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300108, '0196a5a1-0002-7000-8000-000000000009', 0, NULL, 'tenant:taxonomy_term:create', '创建字典词条', '新增字典词条',         'taxonomy_term', 'create', '/admv1/metadata/taxonomy-terms', 'POST', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300109, '0196a5a1-0002-7000-8000-00000000000a', 0, NULL, 'tenant:taxonomy_term:update', '更新字典词条', '更新字典词条/移动节点', 'taxonomy_term', 'update', '/admv1/metadata/taxonomy-terms/{id}', 'PATCH', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300110, '0196a5a1-0002-7000-8000-00000000000b', 0, NULL, 'tenant:taxonomy_term:delete', '删除字典词条', '删除字典词条',         'taxonomy_term', 'delete', '/admv1/metadata/taxonomy-terms/{id}', 'DELETE', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: data-attribute-permissions-init-pg
+      author: uiam
+      comment: 初始化扩展属性与字典词条权限（space 级）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              -- 扩展属性（space）
+              (300100, '0196a5a1-0002-7000-8000-000000000001', 0, NULL, 'tenant:attribute:list',   '查看扩展属性', '查看扩展属性列表',   'attribute',     'list', NULL, NULL,   'menu', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300101, '0196a5a1-0002-7000-8000-000000000002', 0, NULL, 'tenant:attribute:view',   '查看属性详情', '查看扩展属性详情',   'attribute',     'view', '/admv1/attributes/{id}', 'GET',   'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300102, '0196a5a1-0002-7000-8000-000000000003', 0, NULL, 'tenant:attribute:create', '创建扩展属性', '新增扩展属性定义',   'attribute',     'create', '/admv1/attributes', 'POST', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300103, '0196a5a1-0002-7000-8000-000000000004', 0, NULL, 'tenant:attribute:update', '更新扩展属性', '更新扩展属性定义',   'attribute',     'update', '/admv1/attributes/{id}', 'PATCH', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300104, '0196a5a1-0002-7000-8000-000000000005', 0, NULL, 'tenant:attribute:delete', '删除扩展属性', '删除扩展属性定义',   'attribute',     'delete', '/admv1/attributes/{id}', 'DELETE', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300105, '0196a5a1-0002-7000-8000-000000000006', 0, NULL, 'tenant:attribute:sort',   '属性排序',     '调整扩展属性顺序',   'attribute',     'sort', '/admv1/attributes/sort', 'PUT',   'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- 字典词条（space）
+              (300106, '0196a5a1-0002-7000-8000-000000000007', 0, NULL, 'tenant:taxonomy_term:list',   '查看字典词条', '查看字典词条树',       'taxonomy_term', 'list', NULL, NULL,   'menu', 'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300107, '0196a5a1-0002-7000-8000-000000000008', 0, NULL, 'tenant:taxonomy_term:view',   '查看词条详情', '查看字典词条详情',     'taxonomy_term', 'view', '/admv1/metadata/taxonomy-terms/{id}', 'GET',   'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300108, '0196a5a1-0002-7000-8000-000000000009', 0, NULL, 'tenant:taxonomy_term:create', '创建字典词条', '新增字典词条',         'taxonomy_term', 'create', '/admv1/metadata/taxonomy-terms', 'POST', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300109, '0196a5a1-0002-7000-8000-00000000000a', 0, NULL, 'tenant:taxonomy_term:update', '更新字典词条', '更新字典词条/移动节点', 'taxonomy_term', 'update', '/admv1/metadata/taxonomy-terms/{id}', 'PATCH', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (300110, '0196a5a1-0002-7000-8000-00000000000b', 0, NULL, 'tenant:taxonomy_term:delete', '删除字典词条', '删除字典词条',         'taxonomy_term', 'delete', '/admv1/metadata/taxonomy-terms/{id}', 'DELETE', 'api',  'space', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;

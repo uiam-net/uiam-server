@@ -1,0 +1,147 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  # 标签数据已由 TagToAttributeMigrationRunner 迁移至 metadata_attributes(LABEL)，
+  # 两表保留一版供回滚核对，退役删除安排在后续版本
+  - changeSet:
+      id: 009-identity-tags-create
+      author: uiam
+      comment: 创建用户标签定义表（identity_tags，已退役待删，见文件头注释）
+      changes:
+        - createTable:
+            tableName: identity_tags
+            remarks: 用户标签定义表（租户内可复用的标签）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 所属租户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  remarks: 所属空间ID
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+                  remarks: 标签名称（租户内唯一）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: color
+                  type: VARCHAR(20)
+                  remarks: 显示颜色（如 #1677ff）
+              - column:
+                  name: description
+                  type: VARCHAR(500)
+                  remarks: 标签描述
+              - column:
+                  name: target_type
+                  type: VARCHAR(20)
+                  remarks: 适用对象：identity-身份，membership-成员关系，all-全部
+                  defaultValue: "all"
+              - column:
+                  name: usage_count
+                  type: INT
+                  remarks: 使用次数（被关联的对象数）
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sort
+                  type: INT
+                  remarks: 排序
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: INT
+                  remarks: 状态：0-禁用，1-启用
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: VARCHAR(64)
+                  remarks: 创建人
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  remarks: 创建时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_by
+                  type: VARCHAR(64)
+                  remarks: 更新人
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  remarks: 更新时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP(3)
+                  remarks: 删除时间
+
+        - createIndex:
+            tableName: identity_tags
+            indexName: idx_identity_tag_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: identity_tags
+            indexName: uq_identity_tag_name
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: name
+            unique: true
+        - createIndex:
+            tableName: identity_tags
+            indexName: idx_identity_tag_deleted_at
+            columns:
+              - column:
+                  name: deleted_at

@@ -1,0 +1,97 @@
+databaseChangeLog:
+  # ================================================================================================
+  # 种子数据聚合（所有 migrations 完成后统一执行）
+  # 顺序规则：权限 -> scope/系统配置 -> 菜单 -> 角色；菜单的 rule/parent_id 依赖前面的权限与目录
+  # 编号段：01-09 权限与平台目录种子、10-14 菜单、17 认证流程编排种子、20-29 角色/Agent 模板、30 桥接权限码、31 工具提供方权限码
+  # ================================================================================================
+
+  # ---------- 1. 权限定义（tenant_id=0 系统预置） ----------
+  - include:
+      file: db/changelog/data/01-init-system-permissions.yaml
+
+  - include:
+      file: db/changelog/data/02-init-space-permissions.yaml
+
+  - include:
+      file: db/changelog/data/03-init-tenant-permissions.yaml
+
+  - include:
+      file: db/changelog/data/04-init-feature-permissions.yaml
+
+  - include:
+      file: db/changelog/data/05-init-attribute-permissions.yaml
+
+  # ---------- 2. 平台级目录种子（scope / 系统默认配置 / 应用模板） ----------
+  - include:
+      file: db/changelog/data/06-init-scopes.yaml
+
+  - include:
+      file: db/changelog/data/07-init-system-configs.yaml
+
+  - include:
+      file: db/changelog/data/08-init-app-templates.yaml
+
+  # ---------- 3. 菜单结构 ----------
+  - include:
+      file: db/changelog/data/10-init-space-menus.yaml
+
+  - include:
+      file: db/changelog/data/11-init-tenant-menus.yaml
+
+  - include:
+      file: db/changelog/data/12-init-system-menus.yaml
+
+  - include:
+      file: db/changelog/data/13-init-feature-menus.yaml
+
+  - include:
+      file: db/changelog/data/14-init-attribute-menus.yaml
+
+  # ---------- 4. 认证流程编排内置种子（tenant_id=0 系统流程/stage/policy） ----------
+  - include:
+      file: db/changelog/data/17-init-authn-flows.yaml
+
+  # ---------- 5. 内置角色模板 ----------
+  - include:
+      file: db/changelog/data/20-init-system-roles.yaml
+
+  - include:
+      file: db/changelog/data/21-init-space-roles.yaml
+
+  - include:
+      file: db/changelog/data/22-init-tenant-roles.yaml
+
+  - include:
+      file: db/changelog/data/23-init-tenant-provisioner.yaml
+
+  # ---------- 6. 系统内置 Agent 模板（tenant_id=0，全租户可实例化） ----------
+  - include:
+      file: db/changelog/data/24-agent-templates-seed.yaml
+
+  # ---------- 6. 内置角色权限矩阵（依赖 01-05/23 权限与 20-22 角色模板） ----------
+  - include:
+      file: db/changelog/data/25-init-role-permission-matrix.yaml
+
+  # ---------- 7. P12 权限码补标批次（60 新码 + 三角色矩阵重绑，依赖 20-22/25） ----------
+  - include:
+      file: db/changelog/data/26-init-p12-permissions.yaml
+
+  # ---------- 8. P13 述人（identity 锚）端点权限码（4 新码 + 内置角色补绑） ----------
+  - include:
+      file: db/changelog/data/27-init-identity-permissions.yaml
+
+  # ---------- 9. 任务中心（job-center）sysv1/jobs 管理端点权限码（3 新码 + system_admin 补绑） ----------
+  - include:
+      file: db/changelog/data/28-init-job-permissions.yaml
+
+  # ---------- 10. authn-flow 管理面 /admv1/authn-* 权限码（1 新码 + 双内置角色补绑） ----------
+  - include:
+      file: db/changelog/data/29-init-authn-flow-permissions.yaml
+
+  # ---------- 11. legacy ERP sidecar bridge 权限码（3 新码 + 双内置角色补绑） ----------
+  - include:
+      file: db/changelog/data/30-init-bridge-permissions.yaml
+
+  # ---------- 12. UTIS v1 工具提供方权限码（5 新码 + 双内置角色补绑） ----------
+  - include:
+      file: db/changelog/data/31-init-tool-provider-permissions.yaml

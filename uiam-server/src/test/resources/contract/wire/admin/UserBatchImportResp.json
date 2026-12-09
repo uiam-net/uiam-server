@@ -1,0 +1,13 @@
+{
+  "total" : 1,
+  "created" : 1,
+  "existed" : 1,
+  "failed" : 1,
+  "items" : [ {
+    "external_id" : "externalId",
+    "username" : "username",
+    "status" : "status",
+    "membership_id" : "membershipId",
+    "message" : "message"
+  } ]
+}

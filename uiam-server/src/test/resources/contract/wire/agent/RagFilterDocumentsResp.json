@@ -1,0 +1,6 @@
+{
+  "allowed_document_ids" : [ "allowedDocumentIds" ],
+  "denied_document_ids" : [ "deniedDocumentIds" ],
+  "total_input" : 1,
+  "total_allowed" : 1
+}

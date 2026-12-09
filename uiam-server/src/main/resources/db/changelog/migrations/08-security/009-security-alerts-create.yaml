@@ -1,0 +1,166 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 009-security-alerts-create
+      author: uiam
+      comment: 创建安全告警表（异常登录/异地登录/暴力破解等安全事件告警）
+      changes:
+        - createTable:
+            tableName: security_alerts
+            remarks: 安全告警表（记录安全事件，供管理员处置）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID，0表示系统级
+                  constraints:
+                    nullable: false
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  remarks: 空间ID
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: alert_type
+                  type: VARCHAR(50)
+                  remarks: 告警类型：brute_force-暴力破解，abnormal_location-异地登录，account_anomaly-账号异常，privilege_escalation-越权，ip_blacklist_hit-命中黑名单
+                  constraints:
+                    nullable: false
+              - column:
+                  name: severity
+                  type: VARCHAR(20)
+                  remarks: 严重级别：low-低，medium-中，high-高，critical-严重
+                  defaultValue: "medium"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: identity_id
+                  type: BIGINT
+                  remarks: 关联身份ID（可为空，针对未登录尝试）
+              - column:
+                  name: username
+                  type: VARCHAR(100)
+                  remarks: 关联用户名（可能不存在）
+              - column:
+                  name: client_ip
+                  type: VARCHAR(50)
+                  remarks: 客户端IP
+              - column:
+                  name: location
+                  type: VARCHAR(200)
+                  remarks: 地理位置
+              - column:
+                  name: user_agent
+                  type: VARCHAR(500)
+                  remarks: User-Agent
+              - column:
+                  name: device_id
+                  type: VARCHAR(64)
+                  remarks: 设备ID
+              - column:
+                  name: detail
+                  type: TEXT
+                  remarks: 告警详情（JSON）
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  remarks: 处置状态：open-待处置，investigating-调查中，resolved-已解决，ignored-已忽略
+                  defaultValue: "open"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: handled_by
+                  type: VARCHAR(64)
+                  remarks: 处置人
+              - column:
+                  name: handled_at
+                  type: TIMESTAMP
+                  remarks: 处置时间
+              - column:
+                  name: handle_note
+                  type: TEXT
+                  remarks: 处置备注
+              - column:
+                  name: occurred_at
+                  type: TIMESTAMP
+                  remarks: 事件发生时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  remarks: 创建时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            tableName: security_alerts
+            indexName: idx_sec_alert_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: security_alerts
+            indexName: idx_sec_alert_type
+            columns:
+              - column:
+                  name: alert_type
+        - createIndex:
+            tableName: security_alerts
+            indexName: idx_sec_alert_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: security_alerts
+            indexName: idx_sec_alert_identity_id
+            columns:
+              - column:
+                  name: identity_id
+        - createIndex:
+            tableName: security_alerts
+            indexName: idx_sec_alert_severity
+            columns:
+              - column:
+                  name: severity
+        - createIndex:
+            tableName: security_alerts
+            indexName: idx_sec_alert_occurred_at
+            columns:
+              - column:
+                  name: occurred_at

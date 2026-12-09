@@ -1,0 +1,184 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 001-notify-announcements-create
+      author: uiam
+      comment: 创建通知公告表（站内信/系统公告）
+      changes:
+        # ==================== 通知公告主表 ====================
+        - createTable:
+            tableName: notify_announcements
+            remarks: 通知公告表（站内信/系统公告）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID，0表示系统级公告
+                  constraints:
+                    nullable: false
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  remarks: 空间ID，0表示租户级
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: title
+                  type: VARCHAR(200)
+                  remarks: 公告标题
+                  constraints:
+                    nullable: false
+              - column:
+                  name: content
+                  type: TEXT
+                  remarks: 公告正文（支持富文本/Markdown）
+              - column:
+                  name: summary
+                  type: VARCHAR(500)
+                  remarks: 摘要
+              - column:
+                  name: category
+                  type: VARCHAR(50)
+                  remarks: 分类：system-系统，security-安全，product-产品，operation-运营
+                  defaultValue: "system"
+              - column:
+                  name: level
+                  type: VARCHAR(20)
+                  remarks: 级别：info-通知，warning-警告，critical-重要
+                  defaultValue: "info"
+              - column:
+                  name: target_type
+                  type: VARCHAR(20)
+                  remarks: 目标范围：all-全员，role-指定角色，user-指定用户，group-指定用户组
+                  defaultValue: "all"
+              - column:
+                  name: target_ids
+                  type: TEXT
+                  remarks: 目标对象ID列表（JSON数组），target_type=all 时为空
+              - column:
+                  name: sender_id
+                  type: BIGINT
+                  remarks: 发送人ID（identity_id）
+              - column:
+                  name: sender_name
+                  type: VARCHAR(100)
+                  remarks: 发送人名称
+              - column:
+                  name: publish_at
+                  type: TIMESTAMP
+                  remarks: 发布时间（NULL表示草稿）
+              - column:
+                  name: expire_at
+                  type: TIMESTAMP
+                  remarks: 过期时间（NULL表示永不过期）
+              - column:
+                  name: pinned
+                  type: INT
+                  remarks: 是否置顶：0-否，1-是
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: read_count
+                  type: INT
+                  remarks: 已读人数
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: INT
+                  remarks: 状态：0-草稿，1-已发布，2-已撤回
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: VARCHAR(64)
+                  remarks: 创建人
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  remarks: 创建时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_by
+                  type: VARCHAR(64)
+                  remarks: 更新人
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  remarks: 更新时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP(3)
+                  remarks: 删除时间
+
+        - createIndex:
+            tableName: notify_announcements
+            indexName: idx_notify_ann_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: notify_announcements
+            indexName: idx_notify_ann_space_id
+            columns:
+              - column:
+                  name: space_id
+        - createIndex:
+            tableName: notify_announcements
+            indexName: idx_notify_ann_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: notify_announcements
+            indexName: idx_notify_ann_publish_at
+            columns:
+              - column:
+                  name: publish_at
+        - createIndex:
+            tableName: notify_announcements
+            indexName: idx_notify_ann_deleted_at
+            columns:
+              - column:
+                  name: deleted_at

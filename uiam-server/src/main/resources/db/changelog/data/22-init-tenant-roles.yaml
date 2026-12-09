@@ -1,0 +1,39 @@
+databaseChangeLog:
+  - changeSet:
+      id: data-init-tenant-roles-mysql
+      author: uiam
+      comment: 初始化租户级角色模板（tenant_admin，all_permissions_scope='tenant'）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_roles (
+                id, uuid, tenant_id, code, name, description, type, level,
+                is_builtin, all_permissions_scope, status, created_at, updated_at
+              ) VALUES
+                (200001, '6d8ec24d-fd58-5f89-a6d1-3f1e4f9c1a02', 0, 'tenant_admin', '租户管理员',
+                 '租户管理员，管理当前租户内的所有资源',
+                 'builtin', 100, 1, 'tenant', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: data-init-tenant-roles-pg
+      author: uiam
+      comment: 初始化租户级角色模板（tenant_admin，all_permissions_scope='tenant'）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_roles (
+                id, uuid, tenant_id, code, name, description, type, level,
+                is_builtin, all_permissions_scope, status, created_at, updated_at
+              ) VALUES
+                (200001, '6d8ec24d-fd58-5f89-a6d1-3f1e4f9c1a02', 0, 'tenant_admin', '租户管理员',
+                 '租户管理员，管理当前租户内的所有资源',
+                 'builtin', 100, TRUE, 'tenant', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;

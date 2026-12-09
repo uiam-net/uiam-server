@@ -1,0 +1,23 @@
+{
+  "id" : "id",
+  "tenant_id" : "tenantId",
+  "name" : "name",
+  "code" : "code",
+  "type" : "type",
+  "level" : 1,
+  "parent_role_uuid" : "parentRoleUuid",
+  "max_members" : 1,
+  "all_permissions_scope" : "allPermissionsScope",
+  "status" : 1,
+  "sort" : 1,
+  "data_scope" : "all",
+  "data_scope_org_ids" : [ "dataScopeOrgIds" ],
+  "is_default" : true,
+  "is_builtin" : true,
+  "description" : "description",
+  "remark" : "remark",
+  "created_at" : "2026-01-01T00:00:00Z",
+  "user_count" : 1,
+  "permission_count" : 1,
+  "is_system_scope" : false
+}

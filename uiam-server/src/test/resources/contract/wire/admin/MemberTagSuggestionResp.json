@@ -1,0 +1,12 @@
+{
+  "member_id" : "memberId",
+  "member_name" : "memberName",
+  "tags" : [ {
+    "field_id" : "fieldId",
+    "field_name" : "fieldName",
+    "options" : [ {
+      "uuid" : "uuid",
+      "label" : "label"
+    } ]
+  } ]
+}

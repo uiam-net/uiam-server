@@ -1,0 +1,8 @@
+{
+  "app_count" : 1,
+  "security" : {
+    "password_set" : true,
+    "mfa_enabled" : true,
+    "active_session_count" : 1
+  }
+}

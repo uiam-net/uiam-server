@@ -1,0 +1,163 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 003-notify-templates-create
+      author: uiam
+      comment: 创建通知模板表（邮件/短信/站内信内容模板，支持变量占位符）
+      changes:
+        - createTable:
+            tableName: notify_templates
+            remarks: 通知模板表
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID，0表示系统级模板
+                  constraints:
+                    nullable: false
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  remarks: 空间ID，0表示租户级
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: code
+                  type: VARCHAR(100)
+                  remarks: 模板编码（租户内唯一，如 welcome_email）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+                  remarks: 模板名称
+                  constraints:
+                    nullable: false
+              - column:
+                  name: channel
+                  type: VARCHAR(20)
+                  remarks: 渠道：email-邮件，sms-短信，inbox-站内信
+                  constraints:
+                    nullable: false
+              - column:
+                  name: signature
+                  type: VARCHAR(100)
+                  remarks: 签名（短信/邮件落款）
+              - column:
+                  name: title
+                  type: VARCHAR(200)
+                  remarks: 标题模板（邮件主题/站内信标题，支持 ${var} 占位符）
+              - column:
+                  name: content
+                  type: TEXT
+                  remarks: 正文模板（支持 ${var} 占位符，富文本/纯文本）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: variables
+                  type: TEXT
+                  remarks: 变量定义（JSON数组：[{name,required,description}]）
+              - column:
+                  name: description
+                  type: VARCHAR(500)
+                  remarks: 模板描述
+              - column:
+                  name: locale
+                  type: VARCHAR(10)
+                  remarks: 语言（zh-CN/en-US 等），默认 zh-CN
+                  defaultValue: "zh-CN"
+              - column:
+                  name: status
+                  type: INT
+                  remarks: 状态：0-禁用，1-启用
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: VARCHAR(64)
+                  remarks: 创建人
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  remarks: 创建时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_by
+                  type: VARCHAR(64)
+                  remarks: 更新人
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  remarks: 更新时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP(3)
+                  remarks: 删除时间
+
+        - createIndex:
+            tableName: notify_templates
+            indexName: idx_notify_tpl_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: notify_templates
+            indexName: idx_notify_tpl_channel
+            columns:
+              - column:
+                  name: channel
+        - createIndex:
+            tableName: notify_templates
+            indexName: uq_notify_tpl_code
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: code
+            unique: true
+        - createIndex:
+            tableName: notify_templates
+            indexName: idx_notify_tpl_deleted_at
+            columns:
+              - column:
+                  name: deleted_at
+

@@ -1,0 +1,40 @@
+# E2E 自动化测试专用依赖编排（spec D11）。
+# 独立 project 名：uiam-e2e（由 scripts/run-e2e.sh 传入 -p uiam-e2e）。
+# 宿主端口 15432 / 13306 / 16379 刻意避开开发机常驻的 5432 / 3306 / 6379。
+services:
+  postgres:
+    image: postgres:18.3
+    ports:
+      - "127.0.0.1:15432:5432"
+    environment:
+      POSTGRES_DB: uiam_e2e_pg
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: e2e
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d uiam_e2e_pg"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  mysql:
+    image: mysql:8.0.33
+    ports:
+      - "127.0.0.1:13306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: e2e
+      MYSQL_DATABASE: uiam_e2e_mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pe2e"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7.0.12
+    ports:
+      - "127.0.0.1:16379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

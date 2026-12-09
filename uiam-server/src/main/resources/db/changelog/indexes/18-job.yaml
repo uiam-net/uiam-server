@@ -1,0 +1,19 @@
+databaseChangeLog:
+  # ================================================================================================
+  # 业务域 18: Job — 任务中心（定义正本/触发请求/实例/执行历史/归档；平台级表，无租户作用域）
+  # ================================================================================================
+
+  - include:
+      file: db/changelog/migrations/18-job/001-job-definitions-create.yaml
+
+  - include:
+      file: db/changelog/migrations/18-job/002-job-trigger-requests-create.yaml
+
+  - include:
+      file: db/changelog/migrations/18-job/003-job-instances-create.yaml
+
+  - include:
+      file: db/changelog/migrations/18-job/004-job-execution-logs-create.yaml
+
+  - include:
+      file: db/changelog/migrations/18-job/005-job-execution-logs-archive-create.yaml

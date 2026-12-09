@@ -1,0 +1,19 @@
+{
+  "operation" : "operation",
+  "risk_level" : "riskLevel",
+  "agent_uuid" : "agentUuid",
+  "subject_membership_uuid" : "subjectMembershipUuid",
+  "args" : {
+    "sample_key" : "sample_value"
+  },
+  "mandate_token" : "mandateToken",
+  "http" : {
+    "method" : "method",
+    "path" : "path",
+    "query" : "query",
+    "headers" : {
+      "sample_key" : "sample_value"
+    },
+    "body_base64" : "bodyBase64"
+  }
+}

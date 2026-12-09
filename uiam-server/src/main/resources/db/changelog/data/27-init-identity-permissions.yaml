@@ -1,0 +1,102 @@
+# ================================================================================================
+# P13（分层存储宪法 2026-10-14 Wave 3/5）：述人（person）端点权限码 4 个（tenant 类）
+# 外部 starter 的 S2S 通道（UiamIdentityTagClient/RestUiamPersonAttributeClient）消费——
+# 权限码进目录 + 三内置角色矩阵补绑（system_admin/tenant_admin 全绑，模式同 26 号）。
+# 幂等：uk_permissions_tenant_code 唯一键 + INSERT IGNORE / ON CONFLICT DO NOTHING。
+# ================================================================================================
+
+databaseChangeLog:
+
+  - changeSet:
+      id: data-identity-permissions-init-mysql
+      author: uiam
+      comment: 初始化 identity 端点 4 个权限码（tenant 类）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              (200050, '0196a5a1-0003-7000-8000-00000000003d', 0, NULL, 'tenant:identity_tag:manage',     '管理述人标签',   '述人标签词条与绑定的读写（person 契约）', 'person_tag',        'manage',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200051, '0196a5a1-0003-7000-8000-00000000003e', 0, NULL, 'tenant:identity_tag:bind',       '绑定述人标签',   '身份×词条绑定/解绑/整组替换',             'person_tag',        'bind',     NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200052, '0196a5a1-0003-7000-8000-00000000003f', 0, NULL, 'tenant:identity_attribute:read',  '读述人属性',     '属性 schema 与值袋读取（person 契约）',    'person_attribute',  'read',     NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200053, '0196a5a1-0003-7000-8000-000000000040', 0, NULL, 'tenant:identity_attribute:write', '写述人属性',     '身份维属性值袋替换（person 契约）',        'person_attribute',  'write',    NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: data-identity-permissions-init-pg
+      author: uiam
+      comment: 初始化 identity 端点 4 个权限码（tenant 类）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              (200050, '0196a5a1-0003-7000-8000-00000000003d', 0, NULL, 'tenant:identity_tag:manage',     '管理述人标签',   '述人标签词条与绑定的读写（person 契约）', 'person_tag',        'manage',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200051, '0196a5a1-0003-7000-8000-00000000003e', 0, NULL, 'tenant:identity_tag:bind',       '绑定述人标签',   '身份×词条绑定/解绑/整组替换',             'person_tag',        'bind',     NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200052, '0196a5a1-0003-7000-8000-00000000003f', 0, NULL, 'tenant:identity_attribute:read',  '读述人属性',     '属性 schema 与值袋读取（person 契约）',    'person_attribute',  'read',     NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200053, '0196a5a1-0003-7000-8000-000000000040', 0, NULL, 'tenant:identity_attribute:write', '写述人属性',     '身份维属性值袋替换（person 契约）',        'person_attribute',  'write',    NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;
+
+  - changeSet:
+      id: data-identity-permissions-rebind-mysql
+      author: uiam
+      comment: identity 4 码补绑内置角色（system_admin 全绑 + tenant_admin 绑 tenant 类）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_role_permissions (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT r.id * 1000000 + p.id,
+                     '0196a5a1-0000-7000-8000-' || lpad(cast((r.id * 1000000 + p.id) % 1000000000000 as char), 12, '0'),
+                     0, r.id, p.id, NULL, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+              FROM authz_roles r
+              JOIN authz_permissions p ON p.code IN ('tenant:identity_tag:manage', 'tenant:identity_tag:bind', 'tenant:identity_attribute:read', 'tenant:identity_attribute:write')
+              WHERE r.id IN (100001, 200001);
+
+  - changeSet:
+      id: data-identity-permissions-rebind-pg
+      author: uiam
+      comment: identity 4 码补绑内置角色（system_admin 全绑 + tenant_admin 绑 tenant 类）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_role_permissions (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT r.id * 1000000 + p.id,
+                     CONCAT('0196a5a1-0000-7000-8000-', lpad(cast((r.id * 1000000 + p.id) % 1000000000000 as varchar), 12, '0'))::uuid,
+                     0, r.id, p.id, NULL, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+              FROM authz_roles r
+              JOIN authz_permissions p ON p.code IN ('tenant:identity_tag:manage', 'tenant:identity_tag:bind', 'tenant:identity_attribute:read', 'tenant:identity_attribute:write')
+              WHERE r.id IN (100001, 200001)
+              ON CONFLICT DO NOTHING;
+
+  - changeSet:
+      id: data-identity-permissions-rebind-h2
+      author: uiam
+      comment: identity 4 码补绑内置角色（jOOQ codegen 的 H2 解释执行分支——行落不落库无所谓，语法可解析即可）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: h2
+      changes:
+        - sql:
+            sql: |
+              MERGE INTO authz_role_permissions (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              KEY (id)
+              SELECT r.id * 1000000 + p.id,
+                     '0196a5a1-0000-7000-8000-' || lpad(cast((r.id * 1000000 + p.id) % 1000000000000 as varchar), 12, '0'),
+                     0, r.id, p.id, NULL, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+              FROM authz_roles r
+              JOIN authz_permissions p ON p.code IN ('tenant:identity_tag:manage', 'tenant:identity_tag:bind', 'tenant:identity_attribute:read', 'tenant:identity_attribute:write')
+              WHERE r.id IN (100001, 200001);

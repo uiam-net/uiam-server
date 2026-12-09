@@ -1,0 +1,57 @@
+databaseChangeLog:
+  # ---------- tenant_provisioner 角色 + 开通权限（外部平台企业开通编排，spec 2026-09-07）----------
+  - changeSet:
+      id: 23-tenant-provisioner-mysql
+      author: uiam
+      comment: 初始化租户开通器内置角色与开通权限（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_roles (
+                id, uuid, tenant_id, code, name, description, type, level,
+                is_builtin, all_permissions_scope, status, created_at, updated_at
+              ) VALUES
+                (400001, '5f1c8a3e-9b2d-7e4f-a1c6-8d0b9e2f4a71', 0, 'tenant_provisioner', '租户开通器',
+                 '外部平台开企业编排专用角色（外部平台等）：仅允许调用 /sysv1/tenants/provision 族接口，无其他管理权限',
+                 'builtin', 40, 1, NULL, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+              INSERT IGNORE INTO authz_permissions (
+                id, uuid, tenant_id, space_id, code, name, description, resource_type, action,
+                path, method, type, category, status, deleted_at, created_at, updated_at
+              ) VALUES
+                (100020, '6a2d9b4f-0c3e-7f5a-b8d1-9e4c2a6f8b30', 0, NULL, 'system:tenant:provision', '开通租户',
+                 '调用企业开通编排接口（POST /sysv1/tenants/provision）', 'tenant', 'provision',
+                 '/sysv1/tenants/provision', 'POST', 'api', 'system',
+                 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: 23-tenant-provisioner-pg
+      author: uiam
+      comment: 初始化租户开通器内置角色与开通权限（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_roles (
+                id, uuid, tenant_id, code, name, description, type, level,
+                is_builtin, all_permissions_scope, status, created_at, updated_at
+              ) VALUES
+                (400001, '5f1c8a3e-9b2d-7e4f-a1c6-8d0b9e2f4a71', 0, 'tenant_provisioner', '租户开通器',
+                 '外部平台开企业编排专用角色（外部平台等）：仅允许调用 /sysv1/tenants/provision 族接口，无其他管理权限',
+                 'builtin', 40, TRUE, NULL, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;
+              INSERT INTO authz_permissions (
+                id, uuid, tenant_id, space_id, code, name, description, resource_type, action,
+                path, method, type, category, status, deleted_at, created_at, updated_at
+              ) VALUES
+                (100020, '6a2d9b4f-0c3e-7f5a-b8d1-9e4c2a6f8b30', 0, NULL, 'system:tenant:provision', '开通租户',
+                 '调用企业开通编排接口（POST /sysv1/tenants/provision）', 'tenant', 'provision',
+                 '/sysv1/tenants/provision', 'POST', 'api', 'system',
+                 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;

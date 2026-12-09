@@ -1,0 +1,33 @@
+{
+  "decision" : "decision",
+  "decision_id" : "decisionId",
+  "reason" : "reason",
+  "obligations" : {
+    "sample_key" : "sample_value"
+  },
+  "tool_name" : "toolName",
+  "provider_code" : "providerCode",
+  "credential" : {
+    "access_token" : "accessToken",
+    "token_type" : "tokenType",
+    "expires_at" : "2026-01-01T00:00:00Z",
+    "scopes" : [ "scopes" ]
+  },
+  "consent" : {
+    "authorize_url" : "authorizeUrl",
+    "provider_code" : "providerCode",
+    "required_scopes" : [ "requiredScopes" ],
+    "expires_in" : 1
+  },
+  "remediation" : {
+    "type" : "type",
+    "approval_id" : "approvalId",
+    "approval_url" : "approvalUrl",
+    "approver_routing" : "approverRouting",
+    "sod_enforced" : true,
+    "args_sha256" : "argsSha256",
+    "consent_url" : "consentUrl",
+    "provider_code" : "providerCode",
+    "retry_after_seconds" : 1
+  }
+}

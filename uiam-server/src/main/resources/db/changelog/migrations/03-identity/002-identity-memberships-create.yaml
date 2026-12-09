@@ -1,0 +1,282 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - property:
+      name: json.type
+      value: jsonb
+      dbms: postgresql
+
+  - property:
+      name: json.type
+      value: JSON
+      dbms: mysql
+
+  - changeSet:
+      id: 002-identity-memberships-create
+      author: uiam
+      comment: 创建租户成员关系表（memberships）- 统一身份底座
+      changes:
+        - createTable:
+            tableName: identity_memberships
+            columns:
+              # === 核心标识 ===
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                  remarks: 所属租户ID
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                  remarks: 所属空间ID
+              - column:
+                  name: username
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+                  remarks: 租户内唯一的用户名
+
+              # === 用户基础信息（原 identity_identities 字段合并至此） ===
+              - column:
+                  name: email
+                  type: VARCHAR(512)
+                  remarks: 邮箱（AES-256-GCM 密文 v1:；等值查询走 email_idx，本列禁止 WHERE）
+              - column:
+                  name: email_idx
+                  type: VARCHAR(64)
+                  remarks: 邮箱盲索引（HMAC-SHA256 小写 hex；trim+小写规范形入函数，tenant 内唯一）
+              - column:
+                  name: phone
+                  type: VARCHAR(512)
+                  remarks: 手机号（AES-256-GCM 密文 v1:；等值查询走 phone_idx，本列禁止 WHERE）
+              - column:
+                  name: phone_idx
+                  type: VARCHAR(64)
+                  remarks: 手机号盲索引（HMAC-SHA256 小写 hex；E.164 规范形入函数，tenant 内唯一）
+              - column:
+                  name: display_name
+                  type: VARCHAR(100)
+                  remarks: 显示名称
+              - column:
+                  name: avatar_url
+                  type: VARCHAR(500)
+                  remarks: 头像 URL
+              - column:
+                  name: external_id
+                  type: VARCHAR(255)
+                  remarks: 外部 IdP 的用户标识（用于 SSO/LDAP 映射；租户内唯一，NULL 不参与唯一性）
+              - column:
+                  name: application_id
+                  type: BIGINT
+                  remarks: 关联的 Application ID（仅 SERVICE_ACCOUNT 类型有值）
+              - column:
+                  name: identity_id
+                  type: BIGINT
+                  remarks: 关联的自然人ID（FK → identity_identities.id）
+
+              # === 成员属性 ===
+              - column:
+                  name: member_type
+                  type: VARCHAR(20)
+                  defaultValue: 'STANDARD'
+                  constraints:
+                    nullable: false
+                  remarks: STANDARD=标准成员, ADMIN=管理员, EXTERNAL=外部用户
+              - column:
+                  name: status
+                  type: INT
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+                  remarks: 1=正常, 0=已禁用, 2=已邀请, 3=已拒绝
+              - column:
+                  name: is_primary
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+                  remarks: 是否为该租户下的主要成员关系
+
+              # === 岗位与外包 ===
+              - column:
+                  name: contract_start
+                  type: TIMESTAMP
+                  remarks: 合同开始时间（EXTERNAL 专用）
+              - column:
+                  name: contract_end
+                  type: TIMESTAMP
+                  remarks: 合同结束时间（EXTERNAL 专用）
+              - column:
+                  name: position_name
+                  type: VARCHAR(100)
+                  remarks: 岗位名称
+              - column:
+                  name: position_code
+                  type: VARCHAR(50)
+                  remarks: 岗位代码
+
+              # === 扩展属性 ===
+              - column:
+                  name: extensions
+                  type: "${json.type}"
+                  remarks: 扩展属性值 JSON，key=f_<属性雪花id>（见 metadata_attributes）
+
+              # === 审计字段 ===
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+                  remarks: 删除人ID
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP(3)
+                  constraints:
+                    nullable: true
+                  remarks: 删除时间
+            remarks: |
+              租户成员关系表 - 统一身份底座
+              - 用户基础信息（email/phone/display_name/avatar_url）直接存储在此表
+              - 每个成员关系有独立的 username（允许同一人在不同租户用不同用户名）
+              - 每个成员关系有独立的 status（允许同一人在不同租户有不同状态）
+              - 支持租户级别的角色和权限关联
+              - 等保 P2（2026-10-17）：email/phone 落 AES-256-GCM 密文（v1: 前缀），
+                等值查询走 *_idx 盲索引（HMAC-SHA256，pepper 独立）；密文列禁止任何 WHERE 条件
+
+        # === 索引 ===
+        - createIndex:
+            tableName: identity_memberships
+            indexName: idx_membership_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: identity_memberships
+            indexName: idx_membership_tenant_username
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: username
+        - createIndex:
+            tableName: identity_memberships
+            indexName: idx_membership_space_id
+            columns:
+              - column:
+                  name: space_id
+        - createIndex:
+            tableName: identity_memberships
+            indexName: idx_membership_deleted_at
+            columns:
+              - column:
+                  name: deleted_at
+        - createIndex:
+            tableName: identity_memberships
+            indexName: idx_membership_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: identity_memberships
+            indexName: idx_membership_identity_id
+            columns:
+              - column:
+                  name: identity_id
+
+        # === 唯一约束 ===
+        - addUniqueConstraint:
+            tableName: identity_memberships
+            columnNames: tenant_id, username
+            constraintName: uk_membership_tenant_username
+        - addUniqueConstraint:
+            tableName: identity_memberships
+            columnNames: tenant_id, email_idx
+            constraintName: uk_membership_tenant_email
+        - addUniqueConstraint:
+            tableName: identity_memberships
+            columnNames: tenant_id, phone_idx
+            constraintName: uk_membership_tenant_phone
+        - addUniqueConstraint:
+            tableName: identity_memberships
+            columnNames: tenant_id, external_id
+            constraintName: uk_membership_tenant_external_id
+
+  # extensions 列的 GIN 索引（仅 PostgreSQL；MySQL 无等价索引，标记跳过）
+  - changeSet:
+      id: 002-identity-memberships-extensions-gin-pg
+      author: uiam
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: CREATE INDEX IF NOT EXISTS idx_memberships_extensions_gin ON identity_memberships USING GIN (extensions jsonb_path_ops)
+      rollback:
+        - sql:
+            dbms: postgresql
+            sql: DROP INDEX IF EXISTS idx_memberships_extensions_gin
+
+  - changeSet:
+      id: 002-identity-memberships-extensions-gin-mysql-markran
+      author: uiam
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: SELECT 1

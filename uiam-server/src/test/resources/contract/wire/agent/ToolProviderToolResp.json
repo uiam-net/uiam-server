@@ -1,0 +1,17 @@
+{
+  "uuid" : "uuid",
+  "name" : "name",
+  "local_name" : "localName",
+  "display_name" : "displayName",
+  "description" : "description",
+  "category" : "category",
+  "risk_level" : "riskLevel",
+  "required_permission" : "requiredPermission",
+  "data_classification" : "dataClassification",
+  "outbound_provider_code" : "outboundProviderCode",
+  "default_obligations" : {
+    "sample_key" : "sample_value"
+  },
+  "sync_status" : "syncStatus",
+  "status" : 1
+}

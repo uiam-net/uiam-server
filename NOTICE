@@ -1,0 +1,45 @@
+UIAM — Unified Identity and Access Management
+Copyright 2026 Zhenbei (真北科技)
+
+This product includes software developed as part of the UIAM project.
+
+========================================================================
+Third-party components
+========================================================================
+
+This product depends on the following notable third-party components:
+
+* Spring Boot / Spring Security / Spring Authorization Server
+  (Apache License 2.0) — https://spring.io/projects/spring-boot
+
+* jOOQ (dual-licensed: Apache License 2.0 for use with open-source
+  databases; the free Apache 2.0 workloads of this product use jOOQ
+  with PostgreSQL and MySQL only)
+  — https://www.jooq.org
+
+* Kotlin (Apache License 2.0) — https://kotlinlang.org
+
+* Liquibase (Apache License 2.0) — https://www.liquibase.org
+
+* PostgreSQL JDBC Driver (BSD-2-Clause) — https://jdbc.postgresql.org
+
+* MySQL Connector/J (GPLv2 / FOSS License Exception, or commercial
+  license from Oracle) — https://dev.mysql.com/downloads/connector/j/
+
+* webauthn4j (Apache License 2.0) — https://github.com/webauthn4j/webauthn4j
+
+* Redis / Lettuce client (MIT / Apache License 2.0) — https://redis.io
+
+* jOOQ code generation reads this project's Liquibase changelog via
+  org.jooq.meta.extensions.liquibase (Apache License 2.0).
+
+Full dependency attribution is available from the Gradle version
+catalog (gradle/libs.versions.toml) and the unilibs BOM
+(net.uiam-managed builds resolve it from Maven Central).
+
+========================================================================
+Trademarks
+========================================================================
+
+UIAM, the UIAM logo and related marks are trademarks of Zhenbei
+(真北科技). These trademarks are not part of this License grant.

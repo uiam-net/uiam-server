@@ -1,0 +1,9 @@
+{
+  "mode" : "mode",
+  "auth_url" : "authUrl",
+  "sdk_url" : "sdkUrl",
+  "state" : "state",
+  "params" : {
+    "sample_key" : "sample_value"
+  }
+}

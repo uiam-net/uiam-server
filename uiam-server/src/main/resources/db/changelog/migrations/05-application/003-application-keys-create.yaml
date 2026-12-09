@@ -1,0 +1,177 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 003-application-keys-create
+      author: uiam
+      comment: 创建应用级密钥表，支持每个应用独立的 RSA 密钥对和密钥轮换
+      changes:
+        - createTable:
+            tableName: authn_app_keys
+            remarks: 应用级密钥表（JWT 签名密钥）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: app_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                  remarks: 应用ID（关联 authn_applications.id）
+              - column:
+                  name: kid
+                  type: VARCHAR(128)
+                  constraints:
+                    nullable: false
+                    unique: true
+                  remarks: 密钥标识（Key ID）
+              - column:
+                  name: private_key_encrypted
+                  type: TEXT
+                  constraints:
+                    nullable: false
+                  remarks: 加密的私钥（PEM 格式）
+              - column:
+                  name: public_key
+                  type: TEXT
+                  constraints:
+                    nullable: false
+                  remarks: 公钥（PEM 格式）
+              - column:
+                  name: algorithm
+                  type: VARCHAR(16)
+                  constraints:
+                    nullable: false
+                  defaultValue: RS256
+                  remarks: 签名算法（RS256, RS512 等）
+              - column:
+                  name: use_status
+                  type: VARCHAR(16)
+                  constraints:
+                    nullable: false
+                  defaultValue: ACTIVE
+                  remarks: 密钥状态：FUTURE, ACTIVE, PASSIVE, OBSOLETE
+              - column:
+                  name: priority
+                  type: INT
+                  constraints:
+                    nullable: false
+                  defaultValue: 100
+                  remarks: 优先级（ACTIVE=100, PASSIVE=50, FUTURE=25）
+              - column:
+                  name: key_type
+                  type: VARCHAR(16)
+                  constraints:
+                    nullable: false
+                  defaultValue: AUTO
+                  remarks: 密钥类型：AUTO（自动轮换）, MANUAL（手工管理）
+              - column:
+                  name: rotation_enabled
+                  type: INT
+                  constraints:
+                    nullable: false
+                  defaultValue: 1
+                  remarks: 是否启用自动轮换：1=启用, 0=禁用
+              - column:
+                  name: rotation_period_days
+                  type: INT
+                  constraints:
+                    nullable: false
+                  defaultValue: 30
+                  remarks: 轮换周期（天）
+              - column:
+                  name: activated_at
+                  type: TIMESTAMP(3)
+                  remarks: 激活时间
+              - column:
+                  name: retired_at
+                  type: TIMESTAMP(3)
+                  remarks: 预计退役时间
+              - column:
+                  name: expired_at
+                  type: TIMESTAMP(3)
+                  remarks: 计划过期时间（退役后+宽限期）
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+                  remarks: 删除人ID
+              - column:
+                  name: created_at
+                  type: TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+                  remarks: 创建时间
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+                  remarks: 更新时间
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP(3)
+                  remarks: 软删除时间
+
+        - createIndex:
+            tableName: authn_app_keys
+            indexName: idx_authn_app_keys_app_id
+            columns:
+              - column:
+                  name: app_id
+            unique: false
+
+        - createIndex:
+            tableName: authn_app_keys
+            indexName: idx_authn_app_keys_app_status
+            columns:
+              - column:
+                  name: app_id
+              - column:
+                  name: use_status
+            unique: false
+
+        - createIndex:
+            tableName: authn_app_keys
+            indexName: idx_authn_app_keys_deleted_at
+            columns:
+              - column:
+                  name: deleted_at
+            unique: false

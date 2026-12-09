@@ -1,0 +1,106 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 002-notify-announcement-reads-create
+      author: uiam
+      comment: 创建公告阅读记录表（追踪用户已读状态）
+      changes:
+        # ==================== 公告阅读记录表 ====================
+        - createTable:
+            tableName: notify_announcement_reads
+            remarks: 公告阅读记录表（追踪用户已读状态）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  remarks: 空间ID
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: announcement_id
+                  type: BIGINT
+                  remarks: 公告ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  remarks: 用户ID（identity_id）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: read_at
+                  type: TIMESTAMP
+                  remarks: 阅读时间
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: acked
+                  type: INT
+                  remarks: 是否已确认：0-否，1-是
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            tableName: notify_announcement_reads
+            indexName: idx_notify_read_announcement_id
+            columns:
+              - column:
+                  name: announcement_id
+        - createIndex:
+            tableName: notify_announcement_reads
+            indexName: idx_notify_read_user_id
+            columns:
+              - column:
+                  name: user_id
+        - createIndex:
+            tableName: notify_announcement_reads
+            indexName: uq_notify_read_ann_user
+            columns:
+              - column:
+                  name: announcement_id
+              - column:
+                  name: user_id
+            unique: true
+

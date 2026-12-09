@@ -1,0 +1,19 @@
+databaseChangeLog:
+  # ================================================================================================
+  # 业务域 14: 扩展元数据 — 属性/选项/角色覆盖/统一树词条/用户筛选器（依赖 03+07）
+  # ================================================================================================
+
+  - include:
+      file: db/changelog/migrations/14-metadata/001-metadata-attributes-create.yaml
+
+  - include:
+      file: db/changelog/migrations/14-metadata/002-metadata-attribute-options-create.yaml
+
+  - include:
+      file: db/changelog/migrations/14-metadata/003-metadata-attribute-role-permissions-create.yaml
+
+  - include:
+      file: db/changelog/migrations/14-metadata/004-metadata-taxonomy-terms-create.yaml
+
+  - include:
+      file: db/changelog/migrations/14-metadata/005-user-filters-create.yaml

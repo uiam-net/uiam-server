@@ -1,0 +1,14 @@
+{
+  "allowed" : true,
+  "decision_id" : "decisionId",
+  "reason_code" : "reasonCode",
+  "remediation" : {
+    "sample_key" : "sample_value"
+  },
+  "status_code" : 1,
+  "headers" : {
+    "sample_key" : "sample_value"
+  },
+  "data" : null,
+  "body_base64" : "bodyBase64"
+}

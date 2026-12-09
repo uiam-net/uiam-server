@@ -1,0 +1,5 @@
+{
+  "target_mode" : "erp_master",
+  "writeback_enabled" : true,
+  "force" : true
+}

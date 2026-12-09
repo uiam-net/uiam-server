@@ -1,0 +1,15 @@
+{
+  "id" : "id",
+  "tenant_id" : "tenantId",
+  "space_id" : "spaceId",
+  "username" : "username",
+  "display_name" : "displayName",
+  "email" : "email",
+  "phone" : "phone",
+  "avatar_url" : "avatarUrl",
+  "member_type" : "memberType",
+  "status" : 1,
+  "has_password" : true,
+  "mfa_enabled" : true,
+  "created_at" : "2026-01-01T00:00:00"
+}

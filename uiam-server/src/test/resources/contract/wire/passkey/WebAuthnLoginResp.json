@@ -1,0 +1,36 @@
+{
+  "challenge" : "challenge",
+  "rpId" : "rpId",
+  "timeout" : 1,
+  "userVerification" : "userVerification",
+  "allowCredentials" : [ {
+    "id" : "id",
+    "type" : "type",
+    "transports" : [ "transports" ]
+  } ],
+  "extensions" : {
+    "sample_key" : "sample_value"
+  },
+  "user" : {
+    "id" : "id",
+    "name" : "name",
+    "displayName" : "displayName",
+    "icon" : "icon"
+  },
+  "token" : "token",
+  "success" : true,
+  "flow" : {
+    "flow_token" : "",
+    "state" : "PENDING",
+    "flow" : {
+      "slug" : "",
+      "name" : "",
+      "designation" : "AUTHENTICATION"
+    },
+    "current_stage" : null,
+    "passed_evidence" : [ ],
+    "tenant" : null,
+    "denial_reason" : null,
+    "result" : null
+  }
+}

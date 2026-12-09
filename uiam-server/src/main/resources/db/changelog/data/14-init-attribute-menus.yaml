@@ -1,0 +1,33 @@
+databaseChangeLog:
+  # 扩展属性与字典词条两个菜单为终态值（历史上以 自定义字段 之名插入后更名、旧 字典管理 菜单退役，
+  # 全新安装直接写入终态，id 保持不变）。父节点 50073341028995095 为 12-init-system-menus 的 系统运维 目录。
+  - changeSet:
+      id: data-attribute-menus-init-mysql
+      author: uiam
+      comment: 初始化扩展属性与字典词条菜单（系统设置下）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_menus (id, type, label, label_en, icon, router, state, sort_order, parent_id, rule, is_visible, deleted_at, created_at, updated_at) VALUES
+              (50073341028995220, 2, '扩展属性', 'Attributes',     'FileTextOutlined', '/system/attributes',     1, 12, 50073341028995095, 'tenant:attribute:list',     1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995221, 2, '字典词条', 'Taxonomy Terms', '',                 '/system/taxonomy-terms', 1, 13, 50073341028995095, 'tenant:taxonomy_term:list', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: data-attribute-menus-init-pg
+      author: uiam
+      comment: 初始化扩展属性与字典词条菜单（系统设置下）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_menus (id, type, label, label_en, icon, router, state, sort_order, parent_id, rule, is_visible, deleted_at, created_at, updated_at) VALUES
+              (50073341028995220, 2, '扩展属性', 'Attributes',     'FileTextOutlined', '/system/attributes',     1, 12, 50073341028995095, 'tenant:attribute:list',     TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (50073341028995221, 2, '字典词条', 'Taxonomy Terms', '',                 '/system/taxonomy-terms', 1, 13, 50073341028995095, 'tenant:taxonomy_term:list', TRUE, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;

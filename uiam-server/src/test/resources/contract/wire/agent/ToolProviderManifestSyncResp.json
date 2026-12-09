@@ -1,0 +1,8 @@
+{
+  "provider_uuid" : "providerUuid",
+  "tools_created" : 1,
+  "tools_updated" : 1,
+  "tools_marked_stale" : 1,
+  "permissions_synced" : 1,
+  "manifest_hash" : "manifestHash"
+}

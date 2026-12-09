@@ -1,0 +1,19 @@
+databaseChangeLog:
+  # 加宽策略效果列（Relay-1 缺陷修复）：PolicyEffectEnum 携带三个值
+  # PERMIT-允许 / DENY-拒绝 / REQUIRE_APPROVAL-需人工审批，而建表时 effect 仅
+  # VARCHAR(10)，装不下 15 字符的 REQUIRE_APPROVAL（MySQL "Data too long"、
+  # PG "value too long"）。varchar 加宽在两库均可原地执行，使用可移植 change type，
+  # 无需 dbms 分支；建表文件保持原样（已迁移库校验其 checksum）。
+  - changeSet:
+      id: 013-abac-effect-widen
+      author: uiam
+      comment: 加宽 effect 列至 VARCHAR(32)，容纳 PERMIT/DENY/REQUIRE_APPROVAL 三种效果值
+      changes:
+        - modifyDataType:
+            tableName: authz_abac_policies
+            columnName: effect
+            newDataType: VARCHAR(32)
+        - modifyDataType:
+            tableName: authz_acl_entries
+            columnName: effect
+            newDataType: VARCHAR(32)

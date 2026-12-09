@@ -1,0 +1,13 @@
+{
+  "space" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  },
+  "model" : "model",
+  "inherited_from" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  }
+}

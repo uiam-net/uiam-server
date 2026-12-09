@@ -1,0 +1,88 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 006-authn-app-flow-bindings-create
+      author: uiam
+      comment: 创建应用-认证流程绑定表
+      changes:
+        - createTable:
+            tableName: authn_app_flow_bindings
+            remarks: 应用-认证流程绑定表
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID（0=系统内置默认，跨租户共享）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: application_id
+                  type: BIGINT
+                  remarks: 应用ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: designation
+                  type: VARCHAR(32)
+                  remarks: 用途分类（v1 仅 AUTHENTICATION）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: flow_slug
+                  type: VARCHAR(64)
+                  remarks: 绑定的流程标识（tenant_id + flow_slug 解析目标流程）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+              - column:
+                  name: updated_by
+                  type: BIGINT
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: DATETIME
+                  remarks: 软删（null=有效）
+
+        - addUniqueConstraint:
+            tableName: authn_app_flow_bindings
+            columnNames: application_id, designation
+            constraintName: uk_authn_app_flow

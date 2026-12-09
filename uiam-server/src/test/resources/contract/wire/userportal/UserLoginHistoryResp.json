@@ -1,0 +1,8 @@
+{
+  "attempt_time" : "2026-01-01T00:00:00Z",
+  "ip_address" : "ipAddress",
+  "user_agent" : "userAgent",
+  "success" : true,
+  "failure_reason" : "failureReason",
+  "login_type" : "loginType"
+}

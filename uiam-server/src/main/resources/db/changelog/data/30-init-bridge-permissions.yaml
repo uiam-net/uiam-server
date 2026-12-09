@@ -1,0 +1,124 @@
+# ================================================================================================
+# legacy ERP sidecar bridge（feat/erp-sidecar-bridge，2026-12-06）：身份源桥接管理面权限码 3 个（tenant 类）
+# /admv1/identity-sources 桥接写端点消费（manage/rotate_secret/sovereignty）——
+# 权限码进目录 + 内置角色矩阵补绑（system_admin/tenant_admin，模式同 26/27 号）。
+# 幂等：uk_permissions_tenant_code 唯一键 + INSERT IGNORE / ON CONFLICT DO NOTHING。
+# ================================================================================================
+
+databaseChangeLog:
+
+  - changeSet:
+      id: data-bridge-permissions-init-mysql
+      author: uiam
+      comment: 初始化 bridge 桥接域 3 个权限码（tenant 类）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              (200055, '0196a5a1-0003-7000-8000-000000000044', 0, NULL, 'tenant:identity_source:manage',         '管理身份源（企业租户）',   '身份源桥接管理面（Sidecar 连接/同步/主权配置）', 'identity_source', 'manage',         NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200056, '0196a5a1-0003-7000-8000-000000000045', 0, NULL, 'tenant:identity_source:rotate_secret',  '轮换身份源 Sidecar 密钥', '轮换身份源 Sidecar M2M 应用密钥',               'identity_source', 'rotate_secret',  NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200057, '0196a5a1-0003-7000-8000-000000000046', 0, NULL, 'tenant:identity_source:sovereignty',    '身份源主权切换与实体接管', '身份源主权模式切换（erp_master/uiam_master）与实体接管', 'identity_source', 'sovereignty', NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: data-bridge-permissions-init-pg
+      author: uiam
+      comment: 初始化 bridge 桥接域 3 个权限码（tenant 类）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              (200055, '0196a5a1-0003-7000-8000-000000000044', 0, NULL, 'tenant:identity_source:manage',         '管理身份源（企业租户）',   '身份源桥接管理面（Sidecar 连接/同步/主权配置）', 'identity_source', 'manage',         NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200056, '0196a5a1-0003-7000-8000-000000000045', 0, NULL, 'tenant:identity_source:rotate_secret',  '轮换身份源 Sidecar 密钥', '轮换身份源 Sidecar M2M 应用密钥',               'identity_source', 'rotate_secret',  NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200057, '0196a5a1-0003-7000-8000-000000000046', 0, NULL, 'tenant:identity_source:sovereignty',    '身份源主权切换与实体接管', '身份源主权模式切换（erp_master/uiam_master）与实体接管', 'identity_source', 'sovereignty', NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;
+
+  - changeSet:
+      id: data-bridge-permissions-rebind-mysql
+      author: uiam
+      comment: bridge 码补绑内置角色（system_admin + tenant_admin）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_role_permissions
+                (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT
+                m.rid * 1000000 + m.pid,
+                CONCAT('0196a5a1-0000-7000-8000-', m.rid * 1000000 + m.pid),
+                0,
+                m.rid,
+                m.pid,
+                0,
+                0,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+              FROM (
+                SELECT r.id AS rid, p.id AS pid
+                FROM authz_roles r
+                JOIN authz_permissions p
+                  ON p.code IN ('tenant:identity_source:manage', 'tenant:identity_source:rotate_secret', 'tenant:identity_source:sovereignty')
+                WHERE r.id IN (100001, 200001)
+              ) m;
+
+  - changeSet:
+      id: data-bridge-permissions-rebind-pg
+      author: uiam
+      comment: bridge 码补绑内置角色（system_admin + tenant_admin）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_role_permissions
+                (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT
+                m.rid * 1000000 + m.pid,
+                CONCAT('0196a5a1-0000-7000-8000-', m.rid * 1000000 + m.pid)::uuid,
+                0,
+                m.rid,
+                m.pid,
+                0,
+                0,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+              FROM (
+                SELECT r.id AS rid, p.id AS pid
+                FROM authz_roles r
+                JOIN authz_permissions p
+                  ON p.code IN ('tenant:identity_source:manage', 'tenant:identity_source:rotate_secret', 'tenant:identity_source:sovereignty')
+                WHERE r.id IN (100001, 200001)
+              ) m
+              ON CONFLICT DO NOTHING;
+
+  - changeSet:
+      id: data-bridge-permissions-rebind-h2
+      author: uiam
+      comment: bridge 码补绑内置角色（jOOQ codegen 的 H2 解释执行分支——行落不落库无所谓，语法可解析即可）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: h2
+      changes:
+        - sql:
+            sql: |
+              MERGE INTO authz_role_permissions (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              KEY (id)
+              SELECT r.id * 1000000 + p.id,
+                     '0196a5a1-0000-7000-8000-' || lpad(cast((r.id * 1000000 + p.id) % 1000000000000 as varchar), 12, '0'),
+                     0, r.id, p.id, NULL, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+              FROM authz_roles r
+              JOIN authz_permissions p ON p.code IN ('tenant:identity_source:manage', 'tenant:identity_source:rotate_secret', 'tenant:identity_source:sovereignty')
+              WHERE r.id IN (100001, 200001);

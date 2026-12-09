@@ -1,0 +1,10 @@
+{
+  "access_token" : "accessToken",
+  "token_type" : "tokenType",
+  "expires_in" : 1,
+  "agent_id" : "agentId",
+  "agent_code" : "agentCode",
+  "autonomy_level" : "autonomyLevel",
+  "workload_subject" : "workloadSubject",
+  "workload_issuer" : "workloadIssuer"
+}

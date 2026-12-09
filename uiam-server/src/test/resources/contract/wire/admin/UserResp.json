@@ -1,0 +1,28 @@
+{
+  "id" : "id",
+  "tenant_id" : "tenantId",
+  "username" : "username",
+  "nickname" : "nickname",
+  "real_name" : "realName",
+  "mobile" : "mobile",
+  "email" : "email",
+  "avatar" : "avatar",
+  "gender" : 1,
+  "status" : 1,
+  "locked" : 1,
+  "last_login_time" : "2026-01-01T00:00:00",
+  "last_login_ip" : "lastLoginIp",
+  "created_at" : "2026-01-01T00:00:00",
+  "member_type" : "memberType",
+  "external_id" : "externalId",
+  "custom_fields" : [ {
+    "field_uuid" : "fieldUuid",
+    "field_key" : "fieldKey",
+    "display_name" : "displayName",
+    "category" : "category",
+    "value_type" : "valueType",
+    "value" : null,
+    "option_uuid" : "optionUuid",
+    "option_uuids" : [ "optionUuids" ]
+  } ]
+}

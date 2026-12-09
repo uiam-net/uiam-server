@@ -1,0 +1,168 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+  - property:
+      name: json.type
+      value: jsonb
+      dbms: postgresql
+  - property:
+      name: json.type
+      value: JSON
+      dbms: mysql
+
+  - changeSet:
+      id: 001-metadata-attributes-create
+      author: uiam
+      comment: 创建扩展属性定义表（空间级，category=LABEL 为标签字段；id 与 extensions JSON 的 f_<id> 键关联）
+      changes:
+        - createTable:
+            tableName: metadata_attributes
+            remarks: 扩展属性定义（空间级，category=LABEL 为标签字段；成员扩展值存于 identity_memberships.extensions）
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                  remarks: 所属租户ID
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                  remarks: 所属空间ID
+              - column:
+                  name: field_key
+                  type: VARCHAR(128)
+                  constraints:
+                    nullable: false
+                  remarks: 机器键（空间内唯一，创建后不可变）
+              - column:
+                  name: display_name
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+                  remarks: 显示名
+              - column:
+                  name: category
+                  type: VARCHAR(20)
+                  defaultValue: 'custom'
+                  constraints:
+                    nullable: false
+                  remarks: custom=普通自定义，label=标签字段
+              - column:
+                  name: value_type
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+                  remarks: text/number/date/select/multiselect
+              - column:
+                  name: required
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: filterable
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: list_visible
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: source
+                  type: VARCHAR(20)
+                  defaultValue: 'custom'
+                  constraints:
+                    nullable: false
+                  remarks: custom/tag_migration
+              - column:
+                  name: object_type
+                  type: VARCHAR(20)
+                  defaultValue: 'USER'
+                  constraints:
+                    nullable: false
+                  remarks: 目标对象（预留，本期恒 USER）
+              - column:
+                  name: sort_order
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: metadata_json
+                  type: "${json.type}"
+                  remarks: 预留扩展元数据，当前恒 '{}'
+              - column:
+                  name: created_by
+                  type: BIGINT
+              - column:
+                  name: updated_by
+                  type: BIGINT
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP(3)
+                  remarks: 软删除时间
+        - createIndex:
+            tableName: metadata_attributes
+            indexName: idx_attributes_space
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: space_id
+        - createIndex:
+            tableName: metadata_attributes
+            indexName: idx_attributes_deleted_at
+            columns:
+              - column:
+                  name: deleted_at
+

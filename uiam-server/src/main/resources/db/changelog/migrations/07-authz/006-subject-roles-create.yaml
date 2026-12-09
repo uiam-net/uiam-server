@@ -1,0 +1,175 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 006-subject-roles-create
+      author: uiam
+      comment: 创建主体-角色关联表 - 统一的用户角色和组织角色关联
+      changes:
+        - createTable:
+            tableName: authz_subject_roles
+            remarks: 主体-角色关联表 - 统一的用户角色和组织角色关联
+            columns:
+              # === 核心标识 ===
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID
+                  constraints:
+                    nullable: false
+
+              # === 主体定义 ===
+              - column:
+                  name: subject_type
+                  type: VARCHAR(20)
+                  remarks: 主体类型（USER-用户, ORGANIZATION-组织）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: subject_id
+                  type: BIGINT
+                  remarks: 主体ID（user_id 或 organization_id）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  remarks: 用户ID（当subject_type=USER时，用于快速查询）
+
+              # === 角色关联 ===
+              - column:
+                  name: role_id
+                  type: BIGINT
+                  remarks: 角色ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  remarks: 空间ID（用于空间级别权限隔离，NULL表示租户全局角色）
+
+              # === 来源追踪 ===
+              - column:
+                  name: source_type
+                  type: VARCHAR(20)
+                  remarks: 来源类型（DIRECT-直接分配, ORGANIZATION-组织继承）
+                  defaultValue: "DIRECT"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: source_org_id
+                  type: BIGINT
+                  remarks: 来源组织ID（当source_type=ORGANIZATION时）
+
+              # === 生命周期 ===
+              - column:
+                  name: expires_at
+                  type: DATETIME
+                  remarks: 角色过期时间（NULL表示永久有效）
+
+              # === 审计字段 ===
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+                  remarks: 删除人ID
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  remarks: 创建时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  remarks: 更新时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: DATETIME
+                  remarks: 删除时间
+
+        # === 索引 ===
+        - createIndex:
+            tableName: authz_subject_roles
+            indexName: idx_subject_roles_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: authz_subject_roles
+            indexName: idx_subject_roles_subject
+            columns:
+              - column:
+                  name: subject_type
+              - column:
+                  name: subject_id
+        - createIndex:
+            tableName: authz_subject_roles
+            indexName: idx_subject_roles_role_id
+            columns:
+              - column:
+                  name: role_id
+        - createIndex:
+            tableName: authz_subject_roles
+            indexName: idx_subject_roles_user_id
+            columns:
+              - column:
+                  name: user_id
+        - createIndex:
+            tableName: authz_subject_roles
+            indexName: idx_subject_roles_space_id
+            columns:
+              - column:
+                  name: space_id
+        - createIndex:
+            tableName: authz_subject_roles
+            indexName: idx_subject_roles_source_org
+            columns:
+              - column:
+                  name: source_org_id
+        - createIndex:
+            tableName: authz_subject_roles
+            indexName: idx_subject_roles_expires_at
+            columns:
+              - column:
+                  name: expires_at

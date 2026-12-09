@@ -1,0 +1,499 @@
+databaseChangeLog:
+  # ---------- P12 权限码补标批次：60 个新权限码 + 内置角色矩阵重绑（2026-10-04 立项）----------
+  #
+  # 本文件是 P12 批次（企业侧写端点全覆盖 @RequiresPermission）的权限目录种子：
+  #   system 类 32 个（id 100021-100052，category='system'，延续 01/04/23 号的 1000xx 段）；
+  #   tenant 类 28 个（id 200022-200049，category='tenant'，延续 03 号的 2000xx 段）。
+  # 全部 type='api'、status=1、tenant_id=0、space_id NULL；path/method 置 NULL（端点路径
+  # 由 Task 2-7 的注解台账维护，种子不重复固化）。resource_type 取码中段，action 取末段。
+  #
+  # uuid 沿用 25 号种子的 UUIDv7 确定性前缀家族，取未占用节点 -0003-，末节点按行序
+  # 12 位十六进制递增（000000000001..00000000003c，01-04 号同款写法）：
+  #   system 行 = 0196a5a1-0003-7000-8000-000000000001..20（32 行）
+  #   tenant 行 = 0196a5a1-0003-7000-8000-000000000021..3c（28 行）
+  #
+  # 矩阵重绑（存量库升级路径）：25 号种子的 JOIN 生成形态原样复用（按 category 过滤、
+  # 绑定 id/uuid 派生公式一致：id = role_id*1000000+permission_id，uuid = '0196a5a1-0000-7000-8000-'
+  # || 联结 id，PG 分支 ::uuid 收口、不用 MD5/SHA1），三内置角色对 60 个新码补绑：
+  #   system_admin(100001) → 全部类别（60 行）；
+  #   tenant_admin(200001) → category <> 'system'（28 行）；
+  #   space_admin(300001)  → category = 'space'（本批无 space 新码，重绑 0 行，保留以维持结构一致）。
+  # 新装库 25 号已覆盖全部绑定，此处重绑幂等无副作用；绑定后三角色基线行数
+  # 209 / 157 / 101（此前 149 / 129 / 101）。
+  #
+  # 幂等：权限行靠 uk_permissions_tenant_code 唯一键、矩阵行靠 uk_role_permissions_role_permission
+  # 唯一键——MySQL INSERT IGNORE / PG ON CONFLICT DO NOTHING，重复执行与存量运行时绑定均安全。
+  - changeSet:
+      id: data-p12-permissions-init-mysql
+      author: uiam
+      comment: 初始化 P12 批次 60 个新权限码（system 32 + tenant 28）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              -- system 类（32 个）
+              (100021, '0196a5a1-0003-7000-8000-000000000001', 0, NULL, 'system:identity:create',            '创建身份（平台）',       '创建平台级自然人身份',             'identity',        'create',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100022, '0196a5a1-0003-7000-8000-000000000002', 0, NULL, 'system:identity:update',            '更新身份（平台）',       '更新平台级自然人身份信息',         'identity',        'update',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100023, '0196a5a1-0003-7000-8000-000000000003', 0, NULL, 'system:identity:delete',            '删除身份（平台）',       '删除平台级自然人身份',             'identity',        'delete',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100024, '0196a5a1-0003-7000-8000-000000000004', 0, NULL, 'system:external_member:create',     '创建外部成员（平台）',   '系统侧创建指定空间外部成员',       'external_member', 'create',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100025, '0196a5a1-0003-7000-8000-000000000005', 0, NULL, 'system:external_member:update',     '更新外部成员（平台）',   '系统侧更新外部成员信息',           'external_member', 'update',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100026, '0196a5a1-0003-7000-8000-000000000006', 0, NULL, 'system:external_member:delete',     '删除外部成员（平台）',   '系统侧禁用外部成员资格',           'external_member', 'delete',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100027, '0196a5a1-0003-7000-8000-000000000007', 0, NULL, 'system:position_account:create',    '创建职位账号（平台）',   '系统侧创建职位共享账号',           'position_account','create',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100028, '0196a5a1-0003-7000-8000-000000000008', 0, NULL, 'system:position_account:transfer',  '转移职位账号（平台）',   '系统侧转移职位账号持有人',         'position_account','transfer', NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100029, '0196a5a1-0003-7000-8000-000000000009', 0, NULL, 'system:identity_source:create',     '创建身份源（平台）',     '系统侧创建身份源连接配置',         'identity_source', 'create',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100030, '0196a5a1-0003-7000-8000-00000000000a', 0, NULL, 'system:identity_source:update',     '更新身份源（平台）',     '系统侧更新身份源连接配置',         'identity_source', 'update',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100031, '0196a5a1-0003-7000-8000-00000000000b', 0, NULL, 'system:identity_source:delete',     '删除身份源（平台）',     '系统侧删除身份源连接配置',         'identity_source', 'delete',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100032, '0196a5a1-0003-7000-8000-00000000000c', 0, NULL, 'system:session:revoke',             '强制登出（平台）',       '系统侧强制用户会话下线',           'session',         'revoke',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100033, '0196a5a1-0003-7000-8000-00000000000d', 0, NULL, 'system:user:unlock',                '解锁账号（平台）',       '解除用户账号锁定状态',             'user',            'unlock',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100034, '0196a5a1-0003-7000-8000-00000000000e', 0, NULL, 'system:log:clear',                  '清空系统日志（平台）',   '清空系统级运行日志',               'log',             'clear',    NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100035, '0196a5a1-0003-7000-8000-00000000000f', 0, NULL, 'system:tenant_config:update',       '更新租户配置（平台）',   '系统侧修改租户级配置项',           'tenant_config',   'update',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100036, '0196a5a1-0003-7000-8000-000000000010', 0, NULL, 'system:webhook:create',             '创建Webhook（平台）',    '系统侧新增Webhook',                'webhook',         'create',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100037, '0196a5a1-0003-7000-8000-000000000011', 0, NULL, 'system:webhook:update',             '更新Webhook（平台）',    '系统侧更新Webhook配置',            'webhook',         'update',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100038, '0196a5a1-0003-7000-8000-000000000012', 0, NULL, 'system:webhook:delete',             '删除Webhook（平台）',    '系统侧删除Webhook',                'webhook',         'delete',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100039, '0196a5a1-0003-7000-8000-000000000013', 0, NULL, 'system:webhook:toggle',             '启停Webhook（平台）',    '系统侧启用/停用Webhook',           'webhook',         'toggle',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100040, '0196a5a1-0003-7000-8000-000000000014', 0, NULL, 'system:webhook:test',               'Webhook 测试（平台）',   '系统侧手动触发Webhook',            'webhook',         'test',     NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100041, '0196a5a1-0003-7000-8000-000000000015', 0, NULL, 'system:ip_rule:create',             '创建IP规则（平台）',     '系统侧新增IP访问规则',             'ip_rule',         'create',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100042, '0196a5a1-0003-7000-8000-000000000016', 0, NULL, 'system:ip_rule:update',             '更新IP规则（平台）',     '系统侧更新IP访问规则',             'ip_rule',         'update',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100043, '0196a5a1-0003-7000-8000-000000000017', 0, NULL, 'system:ip_rule:delete',             '删除IP规则（平台）',     '系统侧删除IP访问规则',             'ip_rule',         'delete',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100044, '0196a5a1-0003-7000-8000-000000000018', 0, NULL, 'system:notify_template:create',     '创建通知模板（平台）',   '系统侧新增通知模板',               'notify_template', 'create',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100045, '0196a5a1-0003-7000-8000-000000000019', 0, NULL, 'system:notify_template:update',     '更新通知模板（平台）',   '系统侧更新通知模板',               'notify_template', 'update',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100046, '0196a5a1-0003-7000-8000-00000000001a', 0, NULL, 'system:notify_template:delete',     '删除通知模板（平台）',   '系统侧删除通知模板',               'notify_template', 'delete',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100047, '0196a5a1-0003-7000-8000-00000000001b', 0, NULL, 'system:notify_template:render',     '渲染通知模板（平台）',   '系统侧预览渲染通知模板',           'notify_template', 'render',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100048, '0196a5a1-0003-7000-8000-00000000001c', 0, NULL, 'system:sensitive_word:create',      '创建敏感词（平台）',     '系统侧新增敏感词',                 'sensitive_word',  'create',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100049, '0196a5a1-0003-7000-8000-00000000001d', 0, NULL, 'system:sensitive_word:update',      '更新敏感词（平台）',     '系统侧更新敏感词',                 'sensitive_word',  'update',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100050, '0196a5a1-0003-7000-8000-00000000001e', 0, NULL, 'system:sensitive_word:delete',      '删除敏感词（平台）',     '系统侧删除敏感词',                 'sensitive_word',  'delete',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100051, '0196a5a1-0003-7000-8000-00000000001f', 0, NULL, 'system:sensitive_word:check',       '敏感词审查（平台）',     '系统侧内容敏感词检测',             'sensitive_word',  'check',    NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100052, '0196a5a1-0003-7000-8000-000000000020', 0, NULL, 'system:security_alert:handle',      '处置安全告警（平台）',   '系统侧处置/标记安全告警',          'security_alert',  'handle',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- tenant 类（28 个）
+              (200022, '0196a5a1-0003-7000-8000-000000000021', 0, NULL, 'tenant:agent:view',                 '智能体管理',             '查看智能体列表与详情',             'agent',           'view',     NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200023, '0196a5a1-0003-7000-8000-000000000022', 0, NULL, 'tenant:agent:create',               '创建智能体',             '新建智能体实例',                   'agent',           'create',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200024, '0196a5a1-0003-7000-8000-000000000023', 0, NULL, 'tenant:agent:update',               '更新智能体',             '更新智能体配置',                   'agent',           'update',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200025, '0196a5a1-0003-7000-8000-000000000024', 0, NULL, 'tenant:agent:delete',               '删除智能体',             '删除智能体实例',                   'agent',           'delete',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200026, '0196a5a1-0003-7000-8000-000000000025', 0, NULL, 'tenant:agent_tool:create',          '创建智能体工具',         '新增智能体工具定义',               'agent_tool',      'create',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200027, '0196a5a1-0003-7000-8000-000000000026', 0, NULL, 'tenant:agent_tool:update',          '更新智能体工具',         '更新智能体工具定义',               'agent_tool',      'update',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200028, '0196a5a1-0003-7000-8000-000000000027', 0, NULL, 'tenant:agent_tool:delete',          '删除智能体工具',         '删除智能体工具定义',               'agent_tool',      'delete',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200029, '0196a5a1-0003-7000-8000-000000000028', 0, NULL, 'tenant:agent_template:create',      '创建智能体模板',         '新增智能体模板',                   'agent_template',  'create',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200030, '0196a5a1-0003-7000-8000-000000000029', 0, NULL, 'tenant:agent_template:update',      '更新智能体模板',         '更新智能体模板',                   'agent_template',  'update',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200031, '0196a5a1-0003-7000-8000-00000000002a', 0, NULL, 'tenant:agent_template:delete',      '删除智能体模板',         '删除智能体模板',                   'agent_template',  'delete',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200032, '0196a5a1-0003-7000-8000-00000000002b', 0, NULL, 'tenant:agent_identity:create',      '创建智能体身份',         '登记智能体身份',                   'agent_identity',  'create',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200033, '0196a5a1-0003-7000-8000-00000000002c', 0, NULL, 'tenant:agent_identity:update',      '更新智能体身份',         '更新智能体身份登记',               'agent_identity',  'update',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200034, '0196a5a1-0003-7000-8000-00000000002d', 0, NULL, 'tenant:agent_identity:delete',      '删除智能体身份',         '注销智能体身份',                   'agent_identity',  'delete',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200035, '0196a5a1-0003-7000-8000-00000000002e', 0, NULL, 'tenant:app_template:manage',        '管理应用模板',           '创建/更新/删除租户应用模板',       'app_template',    'manage',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200036, '0196a5a1-0003-7000-8000-00000000002f', 0, NULL, 'tenant:scope:create',               '创建自定义Scope',        '新增租户自定义scope目录',          'scope',           'create',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200037, '0196a5a1-0003-7000-8000-000000000030', 0, NULL, 'tenant:scope:update',               '更新自定义Scope',        '更新租户自定义scope目录',          'scope',           'update',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200038, '0196a5a1-0003-7000-8000-000000000031', 0, NULL, 'tenant:access_request:decide',      '审批访问申请',           '批准/拒绝访问申请',                'access_request',  'decide',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200039, '0196a5a1-0003-7000-8000-000000000032', 0, NULL, 'tenant:app_group:create',           '创建应用分组',           '新增应用分组',                     'app_group',       'create',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200040, '0196a5a1-0003-7000-8000-000000000033', 0, NULL, 'tenant:app_group:update',           '更新应用分组',           '更新应用分组',                     'app_group',       'update',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200041, '0196a5a1-0003-7000-8000-000000000034', 0, NULL, 'tenant:app_group:delete',           '删除应用分组',           '删除应用分组',                     'app_group',       'delete',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200042, '0196a5a1-0003-7000-8000-000000000035', 0, NULL, 'tenant:connector:create',           '创建连接器',             '创建租户连接器配置',               'connector',       'create',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200043, '0196a5a1-0003-7000-8000-000000000036', 0, NULL, 'tenant:connector:update',           '更新连接器',             '更新租户连接器配置',               'connector',       'update',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200044, '0196a5a1-0003-7000-8000-000000000037', 0, NULL, 'tenant:connector:delete',           '删除连接器',             '删除租户连接器配置',               'connector',       'delete',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200045, '0196a5a1-0003-7000-8000-000000000038', 0, NULL, 'tenant:gateway_adapter:manage',     '管理网关适配器',         '创建/更新/删除网关适配器',         'gateway_adapter', 'manage',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200046, '0196a5a1-0003-7000-8000-000000000039', 0, NULL, 'tenant:one_time_token:manage',      '管理一次性令牌',         '创建/吊销一次性令牌',              'one_time_token',  'manage',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200047, '0196a5a1-0003-7000-8000-00000000003a', 0, NULL, 'tenant:config:create',              '创建租户配置项',         '新增租户配置中心配置项',           'config',          'create',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200048, '0196a5a1-0003-7000-8000-00000000003b', 0, NULL, 'tenant:config:update',              '更新租户配置项',         '更新租户配置中心配置项',           'config',          'update',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200049, '0196a5a1-0003-7000-8000-00000000003c', 0, NULL, 'tenant:config:delete',              '删除租户配置项',         '删除租户配置中心配置项',           'config',          'delete',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: data-p12-permissions-init-pg
+      author: uiam
+      comment: 初始化 P12 批次 60 个新权限码（system 32 + tenant 28）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              -- system 类（32 个）
+              (100021, '0196a5a1-0003-7000-8000-000000000001', 0, NULL, 'system:identity:create',            '创建身份（平台）',       '创建平台级自然人身份',             'identity',        'create',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100022, '0196a5a1-0003-7000-8000-000000000002', 0, NULL, 'system:identity:update',            '更新身份（平台）',       '更新平台级自然人身份信息',         'identity',        'update',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100023, '0196a5a1-0003-7000-8000-000000000003', 0, NULL, 'system:identity:delete',            '删除身份（平台）',       '删除平台级自然人身份',             'identity',        'delete',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100024, '0196a5a1-0003-7000-8000-000000000004', 0, NULL, 'system:external_member:create',     '创建外部成员（平台）',   '系统侧创建指定空间外部成员',       'external_member', 'create',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100025, '0196a5a1-0003-7000-8000-000000000005', 0, NULL, 'system:external_member:update',     '更新外部成员（平台）',   '系统侧更新外部成员信息',           'external_member', 'update',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100026, '0196a5a1-0003-7000-8000-000000000006', 0, NULL, 'system:external_member:delete',     '删除外部成员（平台）',   '系统侧禁用外部成员资格',           'external_member', 'delete',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100027, '0196a5a1-0003-7000-8000-000000000007', 0, NULL, 'system:position_account:create',    '创建职位账号（平台）',   '系统侧创建职位共享账号',           'position_account','create',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100028, '0196a5a1-0003-7000-8000-000000000008', 0, NULL, 'system:position_account:transfer',  '转移职位账号（平台）',   '系统侧转移职位账号持有人',         'position_account','transfer', NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100029, '0196a5a1-0003-7000-8000-000000000009', 0, NULL, 'system:identity_source:create',     '创建身份源（平台）',     '系统侧创建身份源连接配置',         'identity_source', 'create',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100030, '0196a5a1-0003-7000-8000-00000000000a', 0, NULL, 'system:identity_source:update',     '更新身份源（平台）',     '系统侧更新身份源连接配置',         'identity_source', 'update',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100031, '0196a5a1-0003-7000-8000-00000000000b', 0, NULL, 'system:identity_source:delete',     '删除身份源（平台）',     '系统侧删除身份源连接配置',         'identity_source', 'delete',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100032, '0196a5a1-0003-7000-8000-00000000000c', 0, NULL, 'system:session:revoke',             '强制登出（平台）',       '系统侧强制用户会话下线',           'session',         'revoke',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100033, '0196a5a1-0003-7000-8000-00000000000d', 0, NULL, 'system:user:unlock',                '解锁账号（平台）',       '解除用户账号锁定状态',             'user',            'unlock',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100034, '0196a5a1-0003-7000-8000-00000000000e', 0, NULL, 'system:log:clear',                  '清空系统日志（平台）',   '清空系统级运行日志',               'log',             'clear',    NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100035, '0196a5a1-0003-7000-8000-00000000000f', 0, NULL, 'system:tenant_config:update',       '更新租户配置（平台）',   '系统侧修改租户级配置项',           'tenant_config',   'update',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100036, '0196a5a1-0003-7000-8000-000000000010', 0, NULL, 'system:webhook:create',             '创建Webhook（平台）',    '系统侧新增Webhook',                'webhook',         'create',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100037, '0196a5a1-0003-7000-8000-000000000011', 0, NULL, 'system:webhook:update',             '更新Webhook（平台）',    '系统侧更新Webhook配置',            'webhook',         'update',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100038, '0196a5a1-0003-7000-8000-000000000012', 0, NULL, 'system:webhook:delete',             '删除Webhook（平台）',    '系统侧删除Webhook',                'webhook',         'delete',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100039, '0196a5a1-0003-7000-8000-000000000013', 0, NULL, 'system:webhook:toggle',             '启停Webhook（平台）',    '系统侧启用/停用Webhook',           'webhook',         'toggle',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100040, '0196a5a1-0003-7000-8000-000000000014', 0, NULL, 'system:webhook:test',               'Webhook 测试（平台）',   '系统侧手动触发Webhook',            'webhook',         'test',     NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100041, '0196a5a1-0003-7000-8000-000000000015', 0, NULL, 'system:ip_rule:create',             '创建IP规则（平台）',     '系统侧新增IP访问规则',             'ip_rule',         'create',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100042, '0196a5a1-0003-7000-8000-000000000016', 0, NULL, 'system:ip_rule:update',             '更新IP规则（平台）',     '系统侧更新IP访问规则',             'ip_rule',         'update',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100043, '0196a5a1-0003-7000-8000-000000000017', 0, NULL, 'system:ip_rule:delete',             '删除IP规则（平台）',     '系统侧删除IP访问规则',             'ip_rule',         'delete',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100044, '0196a5a1-0003-7000-8000-000000000018', 0, NULL, 'system:notify_template:create',     '创建通知模板（平台）',   '系统侧新增通知模板',               'notify_template', 'create',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100045, '0196a5a1-0003-7000-8000-000000000019', 0, NULL, 'system:notify_template:update',     '更新通知模板（平台）',   '系统侧更新通知模板',               'notify_template', 'update',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100046, '0196a5a1-0003-7000-8000-00000000001a', 0, NULL, 'system:notify_template:delete',     '删除通知模板（平台）',   '系统侧删除通知模板',               'notify_template', 'delete',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100047, '0196a5a1-0003-7000-8000-00000000001b', 0, NULL, 'system:notify_template:render',     '渲染通知模板（平台）',   '系统侧预览渲染通知模板',           'notify_template', 'render',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100048, '0196a5a1-0003-7000-8000-00000000001c', 0, NULL, 'system:sensitive_word:create',      '创建敏感词（平台）',     '系统侧新增敏感词',                 'sensitive_word',  'create',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100049, '0196a5a1-0003-7000-8000-00000000001d', 0, NULL, 'system:sensitive_word:update',      '更新敏感词（平台）',     '系统侧更新敏感词',                 'sensitive_word',  'update',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100050, '0196a5a1-0003-7000-8000-00000000001e', 0, NULL, 'system:sensitive_word:delete',      '删除敏感词（平台）',     '系统侧删除敏感词',                 'sensitive_word',  'delete',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100051, '0196a5a1-0003-7000-8000-00000000001f', 0, NULL, 'system:sensitive_word:check',       '敏感词审查（平台）',     '系统侧内容敏感词检测',             'sensitive_word',  'check',    NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100052, '0196a5a1-0003-7000-8000-000000000020', 0, NULL, 'system:security_alert:handle',      '处置安全告警（平台）',   '系统侧处置/标记安全告警',          'security_alert',  'handle',   NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              -- tenant 类（28 个）
+              (200022, '0196a5a1-0003-7000-8000-000000000021', 0, NULL, 'tenant:agent:view',                 '智能体管理',             '查看智能体列表与详情',             'agent',           'view',     NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200023, '0196a5a1-0003-7000-8000-000000000022', 0, NULL, 'tenant:agent:create',               '创建智能体',             '新建智能体实例',                   'agent',           'create',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200024, '0196a5a1-0003-7000-8000-000000000023', 0, NULL, 'tenant:agent:update',               '更新智能体',             '更新智能体配置',                   'agent',           'update',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200025, '0196a5a1-0003-7000-8000-000000000024', 0, NULL, 'tenant:agent:delete',               '删除智能体',             '删除智能体实例',                   'agent',           'delete',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200026, '0196a5a1-0003-7000-8000-000000000025', 0, NULL, 'tenant:agent_tool:create',          '创建智能体工具',         '新增智能体工具定义',               'agent_tool',      'create',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200027, '0196a5a1-0003-7000-8000-000000000026', 0, NULL, 'tenant:agent_tool:update',          '更新智能体工具',         '更新智能体工具定义',               'agent_tool',      'update',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200028, '0196a5a1-0003-7000-8000-000000000027', 0, NULL, 'tenant:agent_tool:delete',          '删除智能体工具',         '删除智能体工具定义',               'agent_tool',      'delete',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200029, '0196a5a1-0003-7000-8000-000000000028', 0, NULL, 'tenant:agent_template:create',      '创建智能体模板',         '新增智能体模板',                   'agent_template',  'create',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200030, '0196a5a1-0003-7000-8000-000000000029', 0, NULL, 'tenant:agent_template:update',      '更新智能体模板',         '更新智能体模板',                   'agent_template',  'update',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200031, '0196a5a1-0003-7000-8000-00000000002a', 0, NULL, 'tenant:agent_template:delete',      '删除智能体模板',         '删除智能体模板',                   'agent_template',  'delete',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200032, '0196a5a1-0003-7000-8000-00000000002b', 0, NULL, 'tenant:agent_identity:create',      '创建智能体身份',         '登记智能体身份',                   'agent_identity',  'create',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200033, '0196a5a1-0003-7000-8000-00000000002c', 0, NULL, 'tenant:agent_identity:update',      '更新智能体身份',         '更新智能体身份登记',               'agent_identity',  'update',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200034, '0196a5a1-0003-7000-8000-00000000002d', 0, NULL, 'tenant:agent_identity:delete',      '删除智能体身份',         '注销智能体身份',                   'agent_identity',  'delete',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200035, '0196a5a1-0003-7000-8000-00000000002e', 0, NULL, 'tenant:app_template:manage',        '管理应用模板',           '创建/更新/删除租户应用模板',       'app_template',    'manage',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200036, '0196a5a1-0003-7000-8000-00000000002f', 0, NULL, 'tenant:scope:create',               '创建自定义Scope',        '新增租户自定义scope目录',          'scope',           'create',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200037, '0196a5a1-0003-7000-8000-000000000030', 0, NULL, 'tenant:scope:update',               '更新自定义Scope',        '更新租户自定义scope目录',          'scope',           'update',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200038, '0196a5a1-0003-7000-8000-000000000031', 0, NULL, 'tenant:access_request:decide',      '审批访问申请',           '批准/拒绝访问申请',                'access_request',  'decide',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200039, '0196a5a1-0003-7000-8000-000000000032', 0, NULL, 'tenant:app_group:create',           '创建应用分组',           '新增应用分组',                     'app_group',       'create',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200040, '0196a5a1-0003-7000-8000-000000000033', 0, NULL, 'tenant:app_group:update',           '更新应用分组',           '更新应用分组',                     'app_group',       'update',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200041, '0196a5a1-0003-7000-8000-000000000034', 0, NULL, 'tenant:app_group:delete',           '删除应用分组',           '删除应用分组',                     'app_group',       'delete',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200042, '0196a5a1-0003-7000-8000-000000000035', 0, NULL, 'tenant:connector:create',           '创建连接器',             '创建租户连接器配置',               'connector',       'create',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200043, '0196a5a1-0003-7000-8000-000000000036', 0, NULL, 'tenant:connector:update',           '更新连接器',             '更新租户连接器配置',               'connector',       'update',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200044, '0196a5a1-0003-7000-8000-000000000037', 0, NULL, 'tenant:connector:delete',           '删除连接器',             '删除租户连接器配置',               'connector',       'delete',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200045, '0196a5a1-0003-7000-8000-000000000038', 0, NULL, 'tenant:gateway_adapter:manage',     '管理网关适配器',         '创建/更新/删除网关适配器',         'gateway_adapter', 'manage',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200046, '0196a5a1-0003-7000-8000-000000000039', 0, NULL, 'tenant:one_time_token:manage',      '管理一次性令牌',         '创建/吊销一次性令牌',              'one_time_token',  'manage',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200047, '0196a5a1-0003-7000-8000-00000000003a', 0, NULL, 'tenant:config:create',              '创建租户配置项',         '新增租户配置中心配置项',           'config',          'create',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200048, '0196a5a1-0003-7000-8000-00000000003b', 0, NULL, 'tenant:config:update',              '更新租户配置项',         '更新租户配置中心配置项',           'config',          'update',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200049, '0196a5a1-0003-7000-8000-00000000003c', 0, NULL, 'tenant:config:delete',              '删除租户配置项',         '删除租户配置中心配置项',           'config',          'delete',   NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;
+
+  # ---------- 矩阵重绑（存量库升级路径，25 号 JOIN 形态复用，幂等） ----------
+
+  - changeSet:
+      id: data-p12-matrix-system-admin-mysql
+      author: uiam
+      comment: system_admin 重绑全部类别权限（存量库补绑 60 个新码 → 209 行，MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_role_permissions
+                (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT
+                m.rid * 1000000 + m.pid,
+                CONCAT('0196a5a1-0000-7000-8000-', m.rid * 1000000 + m.pid),
+                0,
+                m.rid,
+                m.pid,
+                0,
+                0,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+              FROM (
+                SELECT r.id AS rid, p.id AS pid
+                FROM authz_roles r
+                JOIN authz_permissions p
+                  ON p.tenant_id = 0
+                 AND p.deleted_at IS NULL
+                WHERE r.code = 'system_admin'
+                  AND r.tenant_id = 0
+                  AND r.deleted_at IS NULL
+              ) m;
+
+  - changeSet:
+      id: data-p12-matrix-system-admin-pg
+      author: uiam
+      comment: system_admin 重绑全部类别权限（存量库补绑 60 个新码 → 209 行，PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_role_permissions
+                (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT
+                m.rid * 1000000 + m.pid,
+                CONCAT('0196a5a1-0000-7000-8000-', m.rid * 1000000 + m.pid)::uuid,
+                0,
+                m.rid,
+                m.pid,
+                0,
+                0,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+              FROM (
+                SELECT r.id AS rid, p.id AS pid
+                FROM authz_roles r
+                JOIN authz_permissions p
+                  ON p.tenant_id = 0
+                 AND p.deleted_at IS NULL
+                WHERE r.code = 'system_admin'
+                  AND r.tenant_id = 0
+                  AND r.deleted_at IS NULL
+              ) m
+              ON CONFLICT DO NOTHING;
+
+  - changeSet:
+      id: data-p12-matrix-tenant-admin-mysql
+      author: uiam
+      comment: tenant_admin 重绑非 system 类别权限（存量库补绑 28 个新码 → 157 行，MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_role_permissions
+                (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT
+                m.rid * 1000000 + m.pid,
+                CONCAT('0196a5a1-0000-7000-8000-', m.rid * 1000000 + m.pid),
+                0,
+                m.rid,
+                m.pid,
+                0,
+                0,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+              FROM (
+                SELECT r.id AS rid, p.id AS pid
+                FROM authz_roles r
+                JOIN authz_permissions p
+                  ON p.tenant_id = 0
+                 AND p.deleted_at IS NULL
+                 AND p.category <> 'system'
+                WHERE r.code = 'tenant_admin'
+                  AND r.tenant_id = 0
+                  AND r.deleted_at IS NULL
+              ) m;
+
+  - changeSet:
+      id: data-p12-matrix-tenant-admin-pg
+      author: uiam
+      comment: tenant_admin 重绑非 system 类别权限（存量库补绑 28 个新码 → 157 行，PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_role_permissions
+                (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT
+                m.rid * 1000000 + m.pid,
+                CONCAT('0196a5a1-0000-7000-8000-', m.rid * 1000000 + m.pid)::uuid,
+                0,
+                m.rid,
+                m.pid,
+                0,
+                0,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+              FROM (
+                SELECT r.id AS rid, p.id AS pid
+                FROM authz_roles r
+                JOIN authz_permissions p
+                  ON p.tenant_id = 0
+                 AND p.deleted_at IS NULL
+                 AND p.category <> 'system'
+                WHERE r.code = 'tenant_admin'
+                  AND r.tenant_id = 0
+                  AND r.deleted_at IS NULL
+              ) m
+              ON CONFLICT DO NOTHING;
+
+  - changeSet:
+      id: data-p12-matrix-space-admin-mysql
+      author: uiam
+      comment: space_admin 重绑 space 类别权限（本批无 space 新码，重绑 0 行 → 仍 101 行，MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_role_permissions
+                (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT
+                m.rid * 1000000 + m.pid,
+                CONCAT('0196a5a1-0000-7000-8000-', m.rid * 1000000 + m.pid),
+                0,
+                m.rid,
+                m.pid,
+                0,
+                0,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+              FROM (
+                SELECT r.id AS rid, p.id AS pid
+                FROM authz_roles r
+                JOIN authz_permissions p
+                  ON p.tenant_id = 0
+                 AND p.deleted_at IS NULL
+                 AND p.category = 'space'
+                WHERE r.code = 'space_admin'
+                  AND r.tenant_id = 0
+                  AND r.deleted_at IS NULL
+              ) m;
+
+  - changeSet:
+      id: data-p12-matrix-space-admin-pg
+      author: uiam
+      comment: space_admin 重绑 space 类别权限（本批无 space 新码，重绑 0 行 → 仍 101 行，PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_role_permissions
+                (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT
+                m.rid * 1000000 + m.pid,
+                CONCAT('0196a5a1-0000-7000-8000-', m.rid * 1000000 + m.pid)::uuid,
+                0,
+                m.rid,
+                m.pid,
+                0,
+                0,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+              FROM (
+                SELECT r.id AS rid, p.id AS pid
+                FROM authz_roles r
+                JOIN authz_permissions p
+                  ON p.tenant_id = 0
+                 AND p.deleted_at IS NULL
+                 AND p.category = 'space'
+                WHERE r.code = 'space_admin'
+                  AND r.tenant_id = 0
+                  AND r.deleted_at IS NULL
+              ) m
+              ON CONFLICT DO NOTHING;
+
+  # ---------- P12.1 增量（2026-10-04 T8 守卫裁决，Option A 补标）：3 个 user_group 管理码 ----------
+  #
+  # T8 覆盖守卫发现 /sysv1/tenants*（TenantController ×16、TenantQuotaController ×1）与
+  # /sysv1/user-groups（SysUserGroupController ×6）共 23 个写端点漏标（plan §一范围在
+  # T2-T7 映射表中漏列这三个 controller）。tenant 管理复用 01 号种子的既有
+  # system:tenant:create/update/delete/renew/list；user_group 管理码目录缺失，此处补种
+  # （id 延续本文件 system 段 100053-100055，uuid 延续 -0003- 节点 3d-3f）。
+  # 矩阵：system_admin 全类别补绑 3 行（212/157/101）；tenant_admin/space_admin 的
+  # 类别谓词（<> 'system' / = 'space'）不含本批码，重绑 0 行，无需 changeSet。
+  - changeSet:
+      id: data-p12-permissions-init-ug-mysql
+      author: uiam
+      comment: P12.1 增量 3 个 user_group 管理权限码（system 类）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              (100053, '0196a5a1-0003-7000-8000-00000000003d', 0, NULL, 'system:user_group:create', '创建用户组（平台）', '系统侧创建平台级用户组',           'user_group', 'create', NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100054, '0196a5a1-0003-7000-8000-00000000003e', 0, NULL, 'system:user_group:update', '更新用户组（平台）', '系统侧更新用户组及成员/角色绑定',  'user_group', 'update', NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100055, '0196a5a1-0003-7000-8000-00000000003f', 0, NULL, 'system:user_group:delete', '删除用户组（平台）', '系统侧删除平台级用户组',           'user_group', 'delete', NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: data-p12-permissions-init-ug-pg
+      author: uiam
+      comment: P12.1 增量 3 个 user_group 管理权限码（system 类）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              (100053, '0196a5a1-0003-7000-8000-00000000003d', 0, NULL, 'system:user_group:create', '创建用户组（平台）', '系统侧创建平台级用户组',           'user_group', 'create', NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100054, '0196a5a1-0003-7000-8000-00000000003e', 0, NULL, 'system:user_group:update', '更新用户组（平台）', '系统侧更新用户组及成员/角色绑定',  'user_group', 'update', NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (100055, '0196a5a1-0003-7000-8000-00000000003f', 0, NULL, 'system:user_group:delete', '删除用户组（平台）', '系统侧删除平台级用户组',           'user_group', 'delete', NULL, NULL, 'api', 'system', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;
+
+  - changeSet:
+      id: data-p12-matrix-system-admin-ug-mysql
+      author: uiam
+      comment: system_admin 重绑全部类别权限（P12.1 存量库补绑 3 个新码 → 212 行，MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_role_permissions
+                (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT
+                m.rid * 1000000 + m.pid,
+                CONCAT('0196a5a1-0000-7000-8000-', m.rid * 1000000 + m.pid),
+                0,
+                m.rid,
+                m.pid,
+                0,
+                0,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+              FROM (
+                SELECT r.id AS rid, p.id AS pid
+                FROM authz_roles r
+                JOIN authz_permissions p
+                  ON p.tenant_id = 0
+                 AND p.deleted_at IS NULL
+                WHERE r.code = 'system_admin'
+                  AND r.tenant_id = 0
+                  AND r.deleted_at IS NULL
+              ) m;
+
+  - changeSet:
+      id: data-p12-matrix-system-admin-ug-pg
+      author: uiam
+      comment: system_admin 重绑全部类别权限（P12.1 存量库补绑 3 个新码 → 212 行，PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_role_permissions
+                (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT
+                m.rid * 1000000 + m.pid,
+                CONCAT('0196a5a1-0000-7000-8000-', m.rid * 1000000 + m.pid)::uuid,
+                0,
+                m.rid,
+                m.pid,
+                0,
+                0,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+              FROM (
+                SELECT r.id AS rid, p.id AS pid
+                FROM authz_roles r
+                JOIN authz_permissions p
+                  ON p.tenant_id = 0
+                 AND p.deleted_at IS NULL
+                WHERE r.code = 'system_admin'
+                  AND r.tenant_id = 0
+                  AND r.deleted_at IS NULL
+              ) m
+              ON CONFLICT DO NOTHING;

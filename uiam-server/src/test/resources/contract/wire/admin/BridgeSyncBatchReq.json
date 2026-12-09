@@ -1,0 +1,8 @@
+{
+  "sync_task_uuid" : "syncTaskUuid",
+  "entity_type" : "org",
+  "next_cursor" : "nextCursor",
+  "items" : [ {
+    "sample_key" : "sample_value"
+  } ]
+}

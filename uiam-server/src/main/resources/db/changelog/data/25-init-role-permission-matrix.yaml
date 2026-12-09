@@ -1,0 +1,236 @@
+databaseChangeLog:
+  # ---------- 内置角色权限矩阵（permission-gate 收敛 Task 2）----------
+  #
+  # 三个内置角色模板的 authz_role_permissions 显式绑定种子，绑定集与运行时
+  # scope 展开语义严格一致（PermissionServiceImpl.getUserPermissions + data/README
+  # 「内置角色权限模型」）：
+  #   system_admin(100001, scope=system) → 全部基线类别（system/tenant/space/permission），
+  #                                        对应 findAllActive() 的基线面；
+  #   tenant_admin(200001, scope=tenant) → category <> 'system'（不含 system——类别收窄）；
+  #   space_admin(300001, scope=space)   → category = 'space'。
+  # 绑定按权限 code + category JOIN 生成（不硬编码权限 id），随权限种子自动扩面；
+  # 当前基线（01/02/03/04/05/23 号种子，tenant_id=0）行数：149 / 129 / 101，共 379 行。
+  # 运行时 role 权限可超出 seed（租户自定义权限、system findAllActive 不带租户边界），
+  # seed 是声明式基准面。
+  #
+  # 确定性派生列（双库一致，随 (role_id, permission_id) 对稳定）：
+  #   id   = role_id * 1000000 + permission_id（权限 id < 1000000，三角色段互不重叠，
+  #          与运行时雪花 id（19 位量级）无碰撞空间）
+  #   uuid = '0196a5a1-0000-7000-8000-' || (role_id * 1000000 + permission_id)——
+  #          联结 id 恒为 12 位十进制（100001000001..300001300110），嵌入 uuid 末节点；
+  #          PG 分支以 ::uuid 显式收口（CONCAT 产出 text，text→uuid 无隐式赋值 cast），
+  #          MySQL 分支不加 cast（无 :: 语法）；不用 MD5/SHA1（MySQL 9 已移除这批内建函数）。
+  #
+  # 幂等（增量库安全）：行级去重靠 uk_role_permissions_role_permission 唯一键——
+  # MySQL 走 INSERT IGNORE，PG 走 ON CONFLICT DO NOTHING；已存在运行时绑定
+  # （含管理员自定义行）不会被覆盖或重复插入。
+  - changeSet:
+      id: data-role-permission-matrix-system-admin-mysql
+      author: uiam
+      comment: system_admin 绑定全部基线类别权限（149 行，MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_role_permissions
+                (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT
+                m.rid * 1000000 + m.pid,
+                CONCAT('0196a5a1-0000-7000-8000-', m.rid * 1000000 + m.pid),
+                0,
+                m.rid,
+                m.pid,
+                0,
+                0,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+              FROM (
+                SELECT r.id AS rid, p.id AS pid
+                FROM authz_roles r
+                JOIN authz_permissions p
+                  ON p.tenant_id = 0
+                 AND p.deleted_at IS NULL
+                WHERE r.code = 'system_admin'
+                  AND r.tenant_id = 0
+                  AND r.deleted_at IS NULL
+              ) m;
+
+  - changeSet:
+      id: data-role-permission-matrix-system-admin-pg
+      author: uiam
+      comment: system_admin 绑定全部基线类别权限（149 行，PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_role_permissions
+                (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT
+                m.rid * 1000000 + m.pid,
+                CONCAT('0196a5a1-0000-7000-8000-', m.rid * 1000000 + m.pid)::uuid,
+                0,
+                m.rid,
+                m.pid,
+                0,
+                0,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+              FROM (
+                SELECT r.id AS rid, p.id AS pid
+                FROM authz_roles r
+                JOIN authz_permissions p
+                  ON p.tenant_id = 0
+                 AND p.deleted_at IS NULL
+                WHERE r.code = 'system_admin'
+                  AND r.tenant_id = 0
+                  AND r.deleted_at IS NULL
+              ) m
+              ON CONFLICT DO NOTHING;
+
+  - changeSet:
+      id: data-role-permission-matrix-tenant-admin-mysql
+      author: uiam
+      comment: tenant_admin 绑定非 system 类别权限（129 行，MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_role_permissions
+                (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT
+                m.rid * 1000000 + m.pid,
+                CONCAT('0196a5a1-0000-7000-8000-', m.rid * 1000000 + m.pid),
+                0,
+                m.rid,
+                m.pid,
+                0,
+                0,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+              FROM (
+                SELECT r.id AS rid, p.id AS pid
+                FROM authz_roles r
+                JOIN authz_permissions p
+                  ON p.tenant_id = 0
+                 AND p.deleted_at IS NULL
+                 AND p.category <> 'system'
+                WHERE r.code = 'tenant_admin'
+                  AND r.tenant_id = 0
+                  AND r.deleted_at IS NULL
+              ) m;
+
+  - changeSet:
+      id: data-role-permission-matrix-tenant-admin-pg
+      author: uiam
+      comment: tenant_admin 绑定非 system 类别权限（129 行，PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_role_permissions
+                (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT
+                m.rid * 1000000 + m.pid,
+                CONCAT('0196a5a1-0000-7000-8000-', m.rid * 1000000 + m.pid)::uuid,
+                0,
+                m.rid,
+                m.pid,
+                0,
+                0,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+              FROM (
+                SELECT r.id AS rid, p.id AS pid
+                FROM authz_roles r
+                JOIN authz_permissions p
+                  ON p.tenant_id = 0
+                 AND p.deleted_at IS NULL
+                 AND p.category <> 'system'
+                WHERE r.code = 'tenant_admin'
+                  AND r.tenant_id = 0
+                  AND r.deleted_at IS NULL
+              ) m
+              ON CONFLICT DO NOTHING;
+
+  - changeSet:
+      id: data-role-permission-matrix-space-admin-mysql
+      author: uiam
+      comment: space_admin 绑定 space 类别权限（101 行，MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_role_permissions
+                (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT
+                m.rid * 1000000 + m.pid,
+                CONCAT('0196a5a1-0000-7000-8000-', m.rid * 1000000 + m.pid),
+                0,
+                m.rid,
+                m.pid,
+                0,
+                0,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+              FROM (
+                SELECT r.id AS rid, p.id AS pid
+                FROM authz_roles r
+                JOIN authz_permissions p
+                  ON p.tenant_id = 0
+                 AND p.deleted_at IS NULL
+                 AND p.category = 'space'
+                WHERE r.code = 'space_admin'
+                  AND r.tenant_id = 0
+                  AND r.deleted_at IS NULL
+              ) m;
+
+  - changeSet:
+      id: data-role-permission-matrix-space-admin-pg
+      author: uiam
+      comment: space_admin 绑定 space 类别权限（101 行，PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_role_permissions
+                (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT
+                m.rid * 1000000 + m.pid,
+                CONCAT('0196a5a1-0000-7000-8000-', m.rid * 1000000 + m.pid)::uuid,
+                0,
+                m.rid,
+                m.pid,
+                0,
+                0,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+              FROM (
+                SELECT r.id AS rid, p.id AS pid
+                FROM authz_roles r
+                JOIN authz_permissions p
+                  ON p.tenant_id = 0
+                 AND p.deleted_at IS NULL
+                 AND p.category = 'space'
+                WHERE r.code = 'space_admin'
+                  AND r.tenant_id = 0
+                  AND r.deleted_at IS NULL
+              ) m
+              ON CONFLICT DO NOTHING;

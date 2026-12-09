@@ -1,0 +1,132 @@
+# ================================================================================================
+# UTIS v1 统一工具集成控制面（feat/unified-tool-integration-control-plane，2026-12-08）：
+# 工具提供方管理面权限码 5 个（tenant 类）——list/create/update/delete/rotate_secret，
+# /admv1/tool-providers 管理端点消费（list/get/{uuid}/tools/create/update/delete/rotate_secret）
+# ——权限码进目录 + 内置角色矩阵补绑（system_admin/tenant_admin，模式同 26-30 号）。
+# 2026-12-08 收口：移除无端点消费的锚点码 tenant:tool_provider:sync（id 200063）——清单同步由
+# 提供方经运行面 M2M 通道主动 PUT，服务端无反向拉取端点，该码不再预置。
+# 提供方本体是租户运行时数据，不种元数据行。
+# 幂等：uk_permissions_tenant_code 唯一键 + INSERT IGNORE / ON CONFLICT DO NOTHING。
+# ================================================================================================
+
+databaseChangeLog:
+
+  - changeSet:
+      id: data-tool-provider-permissions-init-mysql
+      author: uiam
+      comment: 初始化工具提供方管理面 5 个权限码（tenant 类）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              (200058, '0196a5a1-0003-7000-8000-000000000047', 0, NULL, 'tenant:tool_provider:list',          '查询工具提供方',           '工具提供方管理面：列表/详情查询（UTIS v1）',   'tool_provider', 'list',          NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200059, '0196a5a1-0003-7000-8000-000000000048', 0, NULL, 'tenant:tool_provider:create',        '创建工具提供方',           '登记新的工具提供方（MCP/REST）与接入策略',     'tool_provider', 'create',        NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200060, '0196a5a1-0003-7000-8000-000000000049', 0, NULL, 'tenant:tool_provider:update',        '更新工具提供方',           '修改工具提供方登记信息与接入策略',             'tool_provider', 'update',        NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200061, '0196a5a1-0003-7000-8000-00000000004a', 0, NULL, 'tenant:tool_provider:delete',        '删除工具提供方',           '移除工具提供方登记（软删）',                   'tool_provider', 'delete',        NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200062, '0196a5a1-0003-7000-8000-00000000004b', 0, NULL, 'tenant:tool_provider:rotate_secret', '轮换工具提供方密钥',       '轮换工具提供方出站调用凭据（双密钥重叠）',     'tool_provider', 'rotate_secret', NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+  - changeSet:
+      id: data-tool-provider-permissions-init-pg
+      author: uiam
+      comment: 初始化工具提供方管理面 5 个权限码（tenant 类）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_permissions (id, uuid, tenant_id, space_id, code, name, description, resource_type, action, path, method, type, category, status, deleted_at, created_at, updated_at) VALUES
+              (200058, '0196a5a1-0003-7000-8000-000000000047', 0, NULL, 'tenant:tool_provider:list',          '查询工具提供方',           '工具提供方管理面：列表/详情查询（UTIS v1）',   'tool_provider', 'list',          NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200059, '0196a5a1-0003-7000-8000-000000000048', 0, NULL, 'tenant:tool_provider:create',        '创建工具提供方',           '登记新的工具提供方（MCP/REST）与接入策略',     'tool_provider', 'create',        NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200060, '0196a5a1-0003-7000-8000-000000000049', 0, NULL, 'tenant:tool_provider:update',        '更新工具提供方',           '修改工具提供方登记信息与接入策略',             'tool_provider', 'update',        NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200061, '0196a5a1-0003-7000-8000-00000000004a', 0, NULL, 'tenant:tool_provider:delete',        '删除工具提供方',           '移除工具提供方登记（软删）',                   'tool_provider', 'delete',        NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+              (200062, '0196a5a1-0003-7000-8000-00000000004b', 0, NULL, 'tenant:tool_provider:rotate_secret', '轮换工具提供方密钥',       '轮换工具提供方出站调用凭据（双密钥重叠）',     'tool_provider', 'rotate_secret', NULL, NULL, 'api', 'tenant', 1, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+              ON CONFLICT DO NOTHING;
+
+  - changeSet:
+      id: data-tool-provider-permissions-rebind-mysql
+      author: uiam
+      comment: 工具提供方 5 码补绑内置角色（system_admin + tenant_admin）（MySQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: mysql
+      changes:
+        - sql:
+            sql: |
+              INSERT IGNORE INTO authz_role_permissions
+                (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT
+                m.rid * 1000000 + m.pid,
+                CONCAT('0196a5a1-0000-7000-8000-', m.rid * 1000000 + m.pid),
+                0,
+                m.rid,
+                m.pid,
+                0,
+                0,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+              FROM (
+                SELECT r.id AS rid, p.id AS pid
+                FROM authz_roles r
+                JOIN authz_permissions p
+                  ON p.code IN ('tenant:tool_provider:list', 'tenant:tool_provider:create', 'tenant:tool_provider:update', 'tenant:tool_provider:delete', 'tenant:tool_provider:rotate_secret')
+                WHERE r.id IN (100001, 200001)
+              ) m;
+
+  - changeSet:
+      id: data-tool-provider-permissions-rebind-pg
+      author: uiam
+      comment: 工具提供方 5 码补绑内置角色（system_admin + tenant_admin）（PostgreSQL）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO authz_role_permissions
+                (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              SELECT
+                m.rid * 1000000 + m.pid,
+                CONCAT('0196a5a1-0000-7000-8000-', m.rid * 1000000 + m.pid)::uuid,
+                0,
+                m.rid,
+                m.pid,
+                0,
+                0,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+              FROM (
+                SELECT r.id AS rid, p.id AS pid
+                FROM authz_roles r
+                JOIN authz_permissions p
+                  ON p.code IN ('tenant:tool_provider:list', 'tenant:tool_provider:create', 'tenant:tool_provider:update', 'tenant:tool_provider:delete', 'tenant:tool_provider:rotate_secret')
+                WHERE r.id IN (100001, 200001)
+              ) m
+              ON CONFLICT DO NOTHING;
+
+  - changeSet:
+      id: data-tool-provider-permissions-rebind-h2
+      author: uiam
+      comment: 工具提供方 5 码补绑内置角色（jOOQ codegen 的 H2 解释执行分支——行落不落库无所谓，语法可解析即可）
+      preconditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: h2
+      changes:
+        - sql:
+            sql: |
+              MERGE INTO authz_role_permissions (id, uuid, tenant_id, role_id, permission_id, created_by, updated_by, created_at, updated_at)
+              KEY (id)
+              SELECT r.id * 1000000 + p.id,
+                     '0196a5a1-0000-7000-8000-' || lpad(cast((r.id * 1000000 + p.id) % 1000000000000 as varchar), 12, '0'),
+                     0, r.id, p.id, NULL, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+              FROM authz_roles r
+              JOIN authz_permissions p ON p.code IN ('tenant:tool_provider:list', 'tenant:tool_provider:create', 'tenant:tool_provider:update', 'tenant:tool_provider:delete', 'tenant:tool_provider:rotate_secret')
+              WHERE r.id IN (100001, 200001);

@@ -1,0 +1,13 @@
+# PostgreSQL Database Profile
+# Usage: spring.profiles.active=dev,pg
+spring:
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: ${PG_URL:jdbc:postgresql://127.0.0.1:5432/uiam_test?currentSchema=public&stringtype=unspecified}
+    username: ${PG_USERNAME:postgres}
+    password: ${PG_PASSWORD:localdev}
+    hikari:
+      connection-test-query: SELECT 1
+
+  liquibase:
+    liquibase-schema: ${PG_SCHEMA:public}

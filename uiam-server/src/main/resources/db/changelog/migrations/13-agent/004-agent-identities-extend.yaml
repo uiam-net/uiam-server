@@ -1,0 +1,118 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 004-agent-identities-extend
+      author: uiam
+      comment: |
+        identity_agent_identities 扩列（P6 Agent 主体模型治理字段）。
+        新增展示/描述、实例化来源（template_id）、责任归属（owner_team_id/owner_user_id）、
+        生命周期（lifecycle_status）、委托治理（allow_delegation/max_delegation_depth/last_reviewed_at）、
+        外部系统映射（external_agent_system/external_agent_id/agent_code）。
+        aic 放宽为可空：外部系统登记的 Agent 可暂无 AIC；唯一约束对 NULL 不去重，双库语义一致。
+      changes:
+        - addColumn:
+            tableName: identity_agent_identities
+            columns:
+              - column:
+                  name: display_name
+                  type: varchar(200)
+                  remarks: 展示名（数字员工名）
+              - column:
+                  name: description
+                  type: text
+                  remarks: 用途说明
+              - column:
+                  name: template_id
+                  type: BIGINT
+                  remarks: "FK → agent_templates.id（实例化来源；可空）"
+              - column:
+                  name: owner_team_id
+                  type: BIGINT
+                  remarks: "责任团队组织锚点（FK → org_organizations.id）"
+              - column:
+                  name: owner_user_id
+                  type: BIGINT
+                  remarks: "责任管理人（FK → identity_identities.id，C.1.2 定案）"
+              - column:
+                  name: lifecycle_status
+                  type: varchar(32)
+                  remarks: "ACTIVE/SUSPENDED/RETIRED/ORPHANED"
+                  defaultValue: "ACTIVE"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: allow_delegation
+                  type: smallint
+                  remarks: 是否允许委托（默认 0，模板带入）
+                  defaultValueNumeric: 0
+              - column:
+                  name: max_delegation_depth
+                  type: smallint
+                  remarks: 实例级覆盖（默认取模板）
+              - column:
+                  name: last_reviewed_at
+                  type: timestamp(3)
+                  remarks: 上次权限 review 时间
+              - column:
+                  name: external_agent_system
+                  type: varchar(32)
+                  remarks: "外部 Agent 系统标识（如外部编排平台）"
+              - column:
+                  name: external_agent_id
+                  type: varchar(128)
+                  remarks: 外部系统内该 agent 的主键
+              - column:
+                  name: agent_code
+                  type: varchar(64)
+                  remarks: "租户内业务编码（外部 agentName 解析键）"
+        # aic 由 NOT NULL 放宽为可空：外部系统登记路径（REGISTRY 对接）可先无 AIC，
+        # 后补签。dropNotNullConstraint 为 Liquibase 便携 change type，MySQL/PG 均支持。
+        - dropNotNullConstraint:
+            tableName: identity_agent_identities
+            columnName: aic
+            columnDataType: varchar(64)
+        # 外部映射唯一：(tenant, system, external_id) 定位一个登记行；NULL 不参与去重。
+        - addUniqueConstraint:
+            tableName: identity_agent_identities
+            columnNames: tenant_id, external_agent_system, external_agent_id
+            constraintName: uk_agent_identities_external
+        # 租户内业务编码唯一（外部 agentName 解析键）。
+        - addUniqueConstraint:
+            tableName: identity_agent_identities
+            columnNames: tenant_id, agent_code
+            constraintName: uk_agent_identities_agent_code
+        - createIndex:
+            tableName: identity_agent_identities
+            indexName: idx_agent_identities_lifecycle
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: lifecycle_status
+        - createIndex:
+            tableName: identity_agent_identities
+            indexName: idx_agent_identities_owner
+            columns:
+              - column:
+                  name: owner_team_id
+              - column:
+                  name: owner_user_id

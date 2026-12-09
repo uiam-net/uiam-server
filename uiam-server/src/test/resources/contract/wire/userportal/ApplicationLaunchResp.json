@@ -1,0 +1,10 @@
+{
+  "binding" : "binding",
+  "launch_url" : "launchUrl",
+  "post" : {
+    "action_url" : "actionUrl",
+    "fields" : {
+      "sample_key" : "sample_value"
+    }
+  }
+}

@@ -1,0 +1,677 @@
+package net.uiam.core.service.impl.system
+
+import com.baomidou.mybatisplus.core.metadata.IPage
+import com.baomidou.mybatisplus.core.toolkit.Wrappers
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl
+import org.slf4j.LoggerFactory
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import net.uiam.authz.domain.req.CreateRoleReq
+import net.uiam.authz.domain.resp.RoleResp
+import net.uiam.authz.service.IRoleService
+import net.uiam.core.domain.entity.MembershipEntity
+import net.uiam.core.domain.entity.TenantEntity
+import net.uiam.core.domain.enums.AdminBindingModeEnum
+import net.uiam.core.domain.enums.ErrorCodeEnum
+import net.uiam.core.domain.enums.TenantStatusEnum
+import net.uiam.core.domain.query.TenantQuery
+import net.uiam.core.domain.req.*
+import net.uiam.core.domain.resp.TenantCreateResp
+import net.uiam.core.domain.resp.TenantQuotaResp
+import net.uiam.core.domain.resp.TenantResp
+import net.uiam.core.domain.resp.TenantStatisticsResp
+import net.uiam.core.exception.throwError
+import net.uiam.core.mapper.IMembershipMapper
+import net.uiam.core.mapper.ITenantMapper
+import net.uiam.core.service.identity.ICredentialBaseService
+import net.uiam.core.service.identity.IIdentityBaseService
+import net.uiam.core.service.identity.IMembershipBaseService
+import net.uiam.core.service.system.ITenantBaseService
+import net.uiam.core.service.system.ITenantService
+import net.uiam.core.service.user.ISpaceService
+import net.uiam.core.service.ITenantInitializationService
+import net.uiam.core.context.TenantContext
+import java.time.OffsetDateTime
+
+/**
+ * 租户服务实现
+ *
+ * 同时实现 ITenantService 和 ITenantBaseService 接口
+ *
+ * @author UIAM Team
+ */
+@Service
+open class TenantServiceImpl(
+    private val roleService: IRoleService,
+    private val identityService: IIdentityBaseService,
+    private val membershipService: IMembershipBaseService,
+    private val credentialService: ICredentialBaseService,
+    private val membershipMapper: IMembershipMapper,
+    private val spaceService: ISpaceService,
+    private val tenantInitializationService: ITenantInitializationService
+) : ServiceImpl<ITenantMapper, TenantEntity>(), ITenantService, ITenantBaseService {
+
+    private val logger = LoggerFactory.getLogger(TenantServiceImpl::class.java)
+
+    override fun pageTenants(pageNum: Long, pageSize: Long, keyword: String?): IPage<TenantResp> {
+        val page = Page<TenantEntity>(pageNum, pageSize)
+        val wrapper = Wrappers.query<TenantEntity>()
+            .isNull("deleted_at")
+            .orderByDesc("created_at")
+
+        if (!keyword.isNullOrBlank()) {
+            wrapper.and {
+                it.like("name", keyword)
+                    .or()
+                    .like("code", keyword)
+            }
+        }
+
+        return page(page, wrapper).convert { it.toResp() }
+    }
+
+    override fun getTenantById(id: Long): TenantResp? {
+        return baseMapper.selectById(id)?.toResp()
+    }
+
+    override fun getByTenantId(tenantId: Long): TenantResp? {
+        return baseMapper.selectById(tenantId)?.toResp()
+    }
+
+    @Transactional
+    override fun createTenant(request: CreateTenantReq): TenantResp {
+        // 验证代码唯一性
+        val existing = getTenantByCode(request.code ?: throwError(ErrorCodeEnum.VALIDATION_ERROR, "租户代码不能为空"))
+        if (existing != null) {
+            throwError(ErrorCodeEnum.VALIDATION_ERROR, "租户代码已存在: ${request.code}")
+        }
+
+        val now = OffsetDateTime.now()
+        val entity = TenantEntity(
+            code = request.code,
+            name = request.name,
+            status = request.status ?: 1,
+            type = request.type ?: "ENTERPRISE",  // 关键：使用请求中的type，否则默认为企业租户
+            expireTime = request.expireTime,
+            quotaUsers = request.quotaUsers ?: -1,
+            quotaSpaces = request.quotaSpaces ?: -1,
+            createdAt = now,   // 手动设置创建时间
+            updatedAt = now    // 手动设置更新时间
+        )
+
+        save(entity)
+        val tenantId = entity.id ?: throwError(ErrorCodeEnum.RESOURCE_NOT_FOUND, "创建失败")
+
+        // 自动创建 tenant_admin 角色
+        createTenantAdminRole(tenantId)
+
+        logger.info("租户创建成功: tenantId={}, 已创建 tenant_admin 角色", tenantId)
+        return entity.toResp()
+    }
+
+    @Transactional
+    override fun createTenantWithInit(request: CreateTenantWithInitReq): TenantCreateResp {
+        logger.info("创建租户并初始化: code={}, name={}, adminBindingMode={}",
+            request.code, request.name, request.adminBindingMode)
+
+        // 1. 创建租户
+        val createReq = CreateTenantReq(
+            code = request.code,
+            name = request.name,
+            status = request.status,
+            expireTime = request.expireTime,
+            quotaUsers = request.quotaUsers,
+            quotaSpaces = request.quotaSpaces
+        )
+        val tenant = createTenant(createReq)
+        val tenantId = tenant.id ?: throwError(ErrorCodeEnum.RESOURCE_NOT_FOUND, "创建失败")
+
+        // 2. 为租户创建默认的 tenant_admin 角色
+        val tenantAdminRole = createTenantAdminRole(tenantId)
+
+        // 3. 根据管理员绑定模式创建/绑定管理员
+        val adminInfo = when (request.adminBindingMode) {
+            AdminBindingModeEnum.EXISTING -> {
+                // 绑定已有的identity为该租户的管理员
+                logger.info("绑定已有身份为租户管理员: adminIdentityId={}", request.adminIdentityId)
+
+                val identityId = request.adminIdentityId
+                    ?: throwError(ErrorCodeEnum.INVALID_PARAMETER, "EXISTING模式下adminIdentityId不能为空")
+
+                // 验证identity是否存在
+                val identity = identityService.getById(identityId)
+                    ?: throwError(ErrorCodeEnum.IDENTITY_NOT_FOUND, "身份不存在: $identityId")
+
+                // ✅ 创建默认空间
+                logger.info("为租户创建默认EIAM空间: tenantId={}", tenantId)
+                TenantContext.setTenantId(tenantId)
+                TenantContext.setTenantCode(tenant.code ?: "")
+
+                val defaultSpace = try {
+                    val existing = spaceService.getByCode(tenantId, "default")
+                    if (existing != null) {
+                        logger.info("默认空间已存在，跳过创建: spaceId={}", existing.id)
+                        existing
+                    } else {
+                        val createReq = CreateSpaceReq(
+                            code = "default",
+                            name = "默认空间",
+                            description = "租户默认EIAM空间",
+                            mode = "eiam"
+                        )
+                        spaceService.createSpace(createReq)
+                    }
+                } finally {
+                    TenantContext.clear()
+                }
+
+                val spaceId = defaultSpace.id ?: throwError(ErrorCodeEnum.RESOURCE_NOT_FOUND, "空间创建失败")
+                logger.info("默认空间创建成功: spaceId={}", spaceId)
+
+                // ✅ 创建租户的默认登录应用（用于 console 登录）
+                logger.info("为租户创建默认登录应用: tenantId={}", tenantId)
+                tenantInitializationService.initializeDefaultLoginApplication(
+                    tenantId = tenantId,
+                    tenantCode = tenant.code ?: "",
+                    adminIdentityId = request.adminIdentityId?.toLong(),
+                    defaultSpaceId = defaultSpace.id?.toString()
+                )
+
+                // 创建membership记录，关联到默认空间
+                val membership = MembershipEntity(
+                    tenantId = tenantId,
+                    identityId = identityId,
+                    spaceId = spaceId,  // ✅ 关联到默认空间
+                    username = identity.username ?: "user_${identityId}",
+                    memberType = MembershipEntity.MEMBER_TYPE_ADMIN,
+                    status = 1,
+                    isPrimary = 0,
+                    createdAt = OffsetDateTime.now(),
+                    updatedAt = OffsetDateTime.now()
+                )
+
+                membershipMapper.insert(membership)
+
+                // ✅ 给管理员分配 tenant_admin 角色（在默认空间内）
+                val membershipId = membership.id ?: throwError(ErrorCodeEnum.RESOURCE_NOT_FOUND, "membership创建失败")
+                roleService.assignToUser(
+                    userId = membershipId,
+                    roleId = tenantAdminRole.id ?: throwError(ErrorCodeEnum.RESOURCE_NOT_FOUND, "tenant_admin角色ID不存在"),
+                    createdBy = 1L,  // 系统用户
+                    spaceId = spaceId  // ✅ 在默认空间内分配角色
+                )
+
+                logger.info("成功绑定已有身份为租户管理员并分配角色: membershipId={}, tenantId={}, identityId={}, roleId={}, spaceId={}",
+                    membership.id, tenantId, identityId, tenantAdminRole.id, spaceId)
+
+                mapOf(
+                    "adminUserId" to membershipId.toString(),
+                    "adminUsername" to (identity.username ?: "user_$identityId"),
+                    "defaultSpaceId" to spaceId.toString()  // ✅ 返回默认空间ID
+                )
+            }
+
+            AdminBindingModeEnum.NEW -> {
+                // TODO: 实现创建新管理员的逻辑
+                logger.warn("NEW模式尚未实现，请使用EXISTING或LATER模式")
+                mapOf(
+                    "adminUserId" to null,
+                    "adminUsername" to null
+                )
+            }
+
+            AdminBindingModeEnum.LATER -> {
+                // 稍后绑定管理员
+                logger.info("跳过管理员创建，稍后手动绑定")
+                mapOf(
+                    "adminUserId" to null,
+                    "adminUsername" to null
+                )
+            }
+        }
+
+        logger.info("租户创建并初始化成功: tenantId={}, tenantAdminRoleId={}", tenantId, tenantAdminRole.id)
+
+        return TenantCreateResp(
+            tenantId = tenantId.toString(),
+            tenantCode = tenant.code ?: "",
+            tenantName = tenant.name ?: "",
+            adminUserId = adminInfo["adminUserId"]?.toString(),
+            adminUsername = adminInfo["adminUsername"]?.toString(),
+            superAdminRoleId = tenantAdminRole.id?.toString(),
+            defaultSpaceId = adminInfo["defaultSpaceId"]?.toString() ?: "",  // ✅ 返回默认空间ID（如果有）
+            initialResources = mapOf(
+                "tenant_id" to tenantId,
+                "tenant_admin_role_id" to (tenantAdminRole.id ?: ""),
+                "default_space_id" to (adminInfo["defaultSpaceId"] ?: ""),  // ✅ 添加到初始资源
+                "status" to "initialized"
+            ),
+            createdAt = OffsetDateTime.now()
+        )
+    }
+
+    /**
+     * 为租户创建默认的管理员角色
+     *
+     * @param tenantId 租户ID
+     * @return 创建的角色
+     */
+    private fun createTenantAdminRole(tenantId: Long): RoleResp {
+        logger.info("为租户创建默认管理员角色: tenantId={}", tenantId)
+
+        // 检查角色是否已存在
+        val existing = roleService.getByCode(tenantId, "tenant_admin")
+        if (existing != null) {
+            logger.info("租户管理员角色已存在: roleId={}", existing.id)
+            return existing
+        }
+
+        // 创建 tenant_admin 角色（该租户的默认管理员角色）
+        return roleService.create(
+            CreateRoleReq(
+                tenantId = tenantId,
+                code = "tenant_admin",
+                name = "租户管理员",
+                description = "租户管理员，管理租户内的所有资源（租户创建时自动生成）",
+                type = "builtin",  // 该租户的内置角色，不可删除
+                dataScope = 1,
+                isDefault = false,
+                hasAllPermissions = true  // ✅ 租户管理员拥有租户内的所有权限
+            )
+        )
+    }
+
+    @Transactional
+    override fun updateTenant(id: Long, request: UpdateTenantReq): TenantResp {
+        val entity = baseMapper.selectById(id)
+            ?: throwError(ErrorCodeEnum.RESOURCE_NOT_FOUND, "租户不存在: $id")
+
+        request.name?.let { entity.name = it }
+        request.status?.let { entity.status = it }
+        request.expireTime?.let {
+            entity.expireTime = it
+        }
+        request.quotaUsers?.let { entity.quotaUsers = it }
+        request.quotaSpaces?.let { entity.quotaSpaces = it }
+
+        entity.updatedAt = OffsetDateTime.now()
+        updateById(entity)
+        return entity.toResp()
+    }
+
+    @Transactional
+    override fun deleteTenant(id: Long) {
+        removeById(id)
+    }
+
+    @Transactional
+    override fun updateTenantStatus(id: Long, status: Int) {
+        val entity = baseMapper.selectById(id)
+            ?: throwError(ErrorCodeEnum.RESOURCE_NOT_FOUND, "租户不存在: $id")
+        entity.status = status
+        entity.updatedAt = OffsetDateTime.now()
+        updateById(entity)
+    }
+
+    override fun getGlobalStats(): Map<String, Any> {
+        val total = count(Wrappers.query<TenantEntity>().isNull("deleted_at"))
+        val active = list(Wrappers.query<TenantEntity>().eq("status", 1).isNull("deleted_at")).size.toLong()
+        val suspended = list(Wrappers.query<TenantEntity>().eq("status", 0).isNull("deleted_at")).size.toLong()
+
+        return mapOf(
+            "total" to total,
+            "active" to active,
+            "suspended" to suspended,
+            "expired" to 0L
+        )
+    }
+
+    override fun getTenantQuota(tenantId: Long): TenantQuotaResp {
+        val tenant = baseMapper.selectById(tenantId)
+            ?: throwError(ErrorCodeEnum.RESOURCE_NOT_FOUND, "租户不存在: $tenantId")
+
+        // TODO: 实现配额查询逻辑
+        return TenantQuotaResp(
+            tenantId = tenantId,
+            tenantCode = tenant.code,
+            tenantName = tenant.name,
+            quotaUsers = tenant.quotaUsers,
+            currentUsers = 0,
+            remainingUsers = tenant.quotaUsers,
+            canAddUsers = tenant.quotaUsers < 0 || 0 < tenant.quotaUsers,
+            quotaSpaces = tenant.quotaSpaces,
+            currentSpaces = 0,
+            remainingSpaces = tenant.quotaSpaces,
+            canAddSpaces = tenant.quotaSpaces < 0 || 0 < tenant.quotaSpaces,
+            quotaUsagePercentage = 0.0
+        )
+    }
+
+    @Transactional
+    override fun adjustQuota(tenantId: Long, request: AdjustQuotaReq): TenantResp {
+        val entity = baseMapper.selectById(tenantId)
+            ?: throwError(ErrorCodeEnum.RESOURCE_NOT_FOUND, "租户不存在: $tenantId")
+
+        request.quotaUsers?.let { entity.quotaUsers = it }
+        request.quotaSpaces?.let { entity.quotaSpaces = it }
+        entity.updatedAt = OffsetDateTime.now()
+        updateById(entity)
+
+        return entity.toResp()
+    }
+
+    @Transactional
+    override fun renewTenant(tenantId: Long, request: RenewTenantReq): TenantResp {
+        val entity = baseMapper.selectById(tenantId)
+            ?: throwError(ErrorCodeEnum.RESOURCE_NOT_FOUND, "租户不存在: $tenantId")
+
+        // 基于当前过期时间或当前时间增加天数
+        val baseTime = entity.expireTime ?: OffsetDateTime.now()
+        entity.expireTime = baseTime.plusDays(request.days.toLong())
+        entity.updatedAt = OffsetDateTime.now()
+        updateById(entity)
+
+        return entity.toResp()
+    }
+
+    override fun isTenantExpired(tenantId: Long): Boolean {
+        val tenant = baseMapper.selectById(tenantId) ?: return true
+        val expireTime = tenant.expireTime ?: return false
+        return expireTime.isBefore(OffsetDateTime.now())
+    }
+
+    override fun getTenantByCode(code: String): TenantResp? {
+        // 直接使用 baseMapper.selectOne 避免 MyBatis Plus Lambda 缓存问题
+        return baseMapper.selectOne(
+            Wrappers.query<TenantEntity>().eq("code", code)
+        )?.toResp()
+    }
+
+    @Transactional
+    override fun softDeleteTenant(id: Long, operatorId: String?) {
+        val entity = baseMapper.selectById(id)
+            ?: throwError(ErrorCodeEnum.RESOURCE_NOT_FOUND, "租户不存在: $id")
+        entity.deletedAt = OffsetDateTime.now()
+        entity.updatedAt = OffsetDateTime.now()
+        updateById(entity)
+    }
+
+    @Transactional
+    override fun restoreTenant(id: Long, operatorId: String?) {
+        val entity = baseMapper.selectById(id)
+            ?: throwError(ErrorCodeEnum.RESOURCE_NOT_FOUND, "租户不存在: $id")
+
+        entity.deletedAt = null
+        entity.updatedAt = OffsetDateTime.now()
+        updateById(entity)
+    }
+
+    @Transactional
+    override fun batchDeleteTenants(request: BatchDeleteTenantReq): Int {
+        var count = 0
+        request.ids.forEach { idStr ->
+            val id = idStr.toLongOrNull() ?: return@forEach
+            deleteTenant(id)
+            count++
+        }
+        return count
+    }
+
+    @Transactional
+    override fun batchUpdateTenantStatus(request: BatchUpdateTenantStatusReq): Int {
+        var count = 0
+        request.ids.forEach { idStr ->
+            val id = idStr.toLongOrNull() ?: return@forEach
+            updateTenantStatus(id, request.status)
+            count++
+        }
+        return count
+    }
+
+    override fun canTransitionTo(id: Long, targetStatus: TenantStatusEnum): Boolean {
+        val tenant = baseMapper.selectById(id) ?: return false
+        val currentStatus = when (tenant.status) {
+            1 -> TenantStatusEnum.ACTIVE
+            0 -> TenantStatusEnum.SUSPENDED
+            else -> return false
+        }
+        // 简单状态机：任何状态都可以转换到任何其他状态
+        return true
+    }
+
+    @Transactional
+    override fun transitionTo(id: Long, request: TransitionTenantStatusReq, operatorId: String?) {
+        val entity = baseMapper.selectById(id)
+            ?: throwError(ErrorCodeEnum.RESOURCE_NOT_FOUND, "租户不存在: $id")
+
+        when (request.targetStatus) {
+            TenantStatusEnum.ACTIVE -> entity.status = 1
+            TenantStatusEnum.SUSPENDED -> entity.status = 0
+            TenantStatusEnum.EXPIRED -> {
+                // 过期由 expireTime 控制
+                throwError(ErrorCodeEnum.VALIDATION_ERROR, "无法手动设置为过期状态")
+            }
+        }
+
+        entity.updatedAt = OffsetDateTime.now()
+        updateById(entity)
+    }
+
+    override fun getTenantStatus(id: Long): TenantStatusEnum? {
+        val tenant = baseMapper.selectById(id) ?: return null
+        return when (tenant.status) {
+            1 -> TenantStatusEnum.ACTIVE
+            0 -> TenantStatusEnum.SUSPENDED
+            else -> null
+        }
+    }
+
+    override fun searchTenants(query: TenantQuery): IPage<TenantResp> {
+        val page = Page<TenantEntity>(query.pageNum.toLong(), query.pageSize.toLong())
+        val wrapper = Wrappers.query<TenantEntity>()
+            .isNull("deleted_at")
+            .orderByDesc("created_at")
+
+        // 关键词搜索
+        if (!query.keyword.isNullOrBlank()) {
+            wrapper.and {
+                it.like("name", query.keyword)
+                    .or()
+                    .like("code", query.keyword)
+            }
+        }
+
+        return page(page, wrapper).convert { it.toResp() }
+    }
+
+    override fun listTenantsByStatus(status: TenantStatusEnum): List<TenantResp> {
+        return list(
+            Wrappers.query<TenantEntity>()
+                .eq("status", when (status) {
+                    TenantStatusEnum.ACTIVE -> 1
+                    TenantStatusEnum.SUSPENDED -> 0
+                    else -> -1
+                })
+                .isNull("deleted_at")
+                .orderByAsc("name")
+        ).map { it.toResp() }
+    }
+
+    override fun getTenantStatistics(): TenantStatisticsResp {
+        val total = count(Wrappers.query<TenantEntity>().isNull("deleted_at"))
+        val active = listTenantsByStatus(TenantStatusEnum.ACTIVE).size.toLong()
+        val suspended = listTenantsByStatus(TenantStatusEnum.SUSPENDED).size.toLong()
+
+        val now = OffsetDateTime.now()
+        val thirtyDaysLater = now.plusDays(30)
+        val expiringIn30Days = count(
+            Wrappers.query<TenantEntity>()
+                .isNull("deleted_at")
+                .gt("expire_time", now)
+                .le("expire_time", thirtyDaysLater)
+        )
+
+        return TenantStatisticsResp(
+            total = total,
+            active = active,
+            suspended = suspended,
+            expired = 0L, // 由 expireTime 控制
+            expiringIn30Days = expiringIn30Days,
+            statusDistribution = mapOf(
+                "active" to active,
+                "suspended" to suspended
+            )
+        )
+    }
+
+    // ========== ITenantBaseService 接口实现 ==========
+
+    override fun getByCode(code: String): TenantResp? {
+        return getTenantByCode(code)
+    }
+
+    override fun getById(id: Long): TenantResp? {
+        return getTenantById(id)
+    }
+
+    override fun createTenant(tenant: TenantResp): TenantResp {
+        val request = CreateTenantReq(
+            code = tenant.code ?: throwError(ErrorCodeEnum.VALIDATION_ERROR, "租户代码不能为空"),
+            name = tenant.name ?: throwError(ErrorCodeEnum.VALIDATION_ERROR, "租户名称不能为空"),
+            status = tenant.status ?: 1,
+            expireTime = tenant.expireTime?.let { OffsetDateTime.parse(it.toString()) },
+            quotaUsers = tenant.quotaUsers,
+            quotaSpaces = tenant.quotaSpaces
+        )
+        return createTenant(request)
+    }
+
+    override fun updateTenant(tenant: TenantResp): TenantResp {
+        val id = tenant.id ?: throwError(ErrorCodeEnum.VALIDATION_ERROR, "租户ID不能为空")
+        val request = UpdateTenantReq(
+            name = tenant.name,
+            status = tenant.status,
+            expireTime = tenant.expireTime?.let { OffsetDateTime.parse(it.toString()) },
+            quotaUsers = tenant.quotaUsers,
+            quotaSpaces = tenant.quotaSpaces
+        )
+        return updateTenant(id, request)
+    }
+
+    override fun pageList(pageNum: Int, pageSize: Int): IPage<TenantResp> {
+        return pageTenants(pageNum.toLong(), pageSize.toLong(), null)
+    }
+
+    override fun batchCreate(tenants: List<TenantResp>): List<TenantResp> {
+        return tenants.map { createTenant(it) }
+    }
+
+    override fun batchDelete(ids: List<Long>) {
+        ids.forEach { deleteTenant(it) }
+    }
+
+    override fun batchUpdateStatus(ids: List<Long>, status: Int) {
+        ids.forEach { updateTenantStatus(it, status) }
+    }
+
+    override fun softDelete(id: Long, operatorId: Long?) {
+        softDeleteTenant(id, operatorId?.toString())
+    }
+
+    override fun batchSoftDelete(ids: List<Long>, operatorId: Long?) {
+        ids.forEach { softDeleteTenant(it, operatorId?.toString()) }
+    }
+
+    override fun restore(id: Long, operatorId: Long?) {
+        restoreTenant(id, operatorId?.toString())
+    }
+
+    override fun batchRestore(ids: List<Long>, operatorId: Long?) {
+        ids.forEach { restoreTenant(it, operatorId?.toString()) }
+    }
+
+    override fun validate(tenant: TenantResp) {
+        // 基础验证
+        if (tenant.name.isNullOrBlank()) {
+            throwError(ErrorCodeEnum.VALIDATION_ERROR, "租户名称不能为空")
+        }
+    }
+
+    override fun validateForCreate(tenant: TenantResp) {
+        validate(tenant)
+        if (tenant.code.isNullOrBlank()) {
+            throwError(ErrorCodeEnum.VALIDATION_ERROR, "租户代码不能为空")
+        }
+    }
+
+    override fun validateForUpdate(tenant: TenantResp) {
+        validate(tenant)
+        if (tenant.id == null) {
+            throwError(ErrorCodeEnum.VALIDATION_ERROR, "租户ID不能为空")
+        }
+    }
+
+    override fun transitionTo(id: Long, targetStatus: TenantStatusEnum, operatorId: Long?) {
+        val request = TransitionTenantStatusReq(targetStatus = targetStatus)
+        transitionTo(id, request, operatorId?.toString())
+    }
+
+    override fun updateStatus(id: Long, status: Int) {
+        updateTenantStatus(id, status)
+    }
+
+    override fun isExpired(tenantId: Long): Boolean {
+        return isTenantExpired(tenantId)
+    }
+
+    override fun getStatus(id: Long): TenantStatusEnum? {
+        return getTenantStatus(id)
+    }
+
+    override fun search(query: TenantQuery): IPage<TenantResp> {
+        return searchTenants(query)
+    }
+
+    override fun listByTag(tag: String): List<TenantResp> {
+        // TODO: TenantEntity 暂无 tag 字段，待实现
+        throwError(ErrorCodeEnum.NOT_IMPLEMENTED, "标签功能尚未实现")
+    }
+
+    override fun listByTags(tags: List<String>): List<TenantResp> {
+        // TODO: TenantEntity 暂无 tag 字段，待实现
+        throwError(ErrorCodeEnum.NOT_IMPLEMENTED, "标签功能尚未实现")
+    }
+
+    override fun listByStatus(status: TenantStatusEnum): List<TenantResp> {
+        return listTenantsByStatus(status)
+    }
+
+    override fun getStatistics(): TenantStatisticsResp {
+        return getTenantStatistics()
+    }
+
+    override fun validateExists(tenantId: Long) {
+        val tenant = baseMapper.selectById(tenantId)
+            ?: throwError(ErrorCodeEnum.RESOURCE_NOT_FOUND, "租户不存在: $tenantId")
+    }
+}
+
+// ========== 扩展函数 ==========
+
+/**
+ * 将 TenantEntity 转换为 TenantResp
+ */
+fun TenantEntity.toResp(): TenantResp {
+    return TenantResp(
+        id = id,
+        code = code,
+        name = name,
+        type = null, // TenantEntity 没有 type 字段
+        status = status,
+        expireTime = expireTime?.toLocalDateTime(),
+        quotaUsers = quotaUsers,
+        quotaSpaces = quotaSpaces,
+        createTime = createdAt?.toLocalDateTime()
+    )
+}

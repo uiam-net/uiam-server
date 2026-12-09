@@ -1,0 +1,27 @@
+{
+  "challenge" : "challenge",
+  "rpId" : "rpId",
+  "rpName" : "rpName",
+  "user" : {
+    "id" : "id",
+    "name" : "name",
+    "displayName" : "displayName",
+    "icon" : "icon"
+  },
+  "timeout" : 1,
+  "userVerification" : "userVerification",
+  "attestation" : "attestation",
+  "excludeCredentials" : [ {
+    "id" : "id",
+    "type" : "type",
+    "transports" : [ "transports" ]
+  } ],
+  "authenticator_selection" : {
+    "authenticatorAttachment" : "authenticatorAttachment",
+    "requireUserVerification" : true,
+    "residentKey" : "residentKey"
+  },
+  "extensions" : {
+    "sample_key" : "sample_value"
+  }
+}

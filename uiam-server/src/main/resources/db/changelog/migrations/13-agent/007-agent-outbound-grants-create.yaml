@@ -1,0 +1,136 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 007-agent-outbound-grants-create
+      author: uiam
+      comment: "2B: 创建 agent_outbound_grants 表（用户级出站 OAuth Token Vault，AES-256-GCM 密文存储，支持 USER_SHARED/PER_AGENT 双库唯一哨兵）"
+      changes:
+        - createTable:
+            tableName: agent_outbound_grants
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_agent_outbound_grants_uuid
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: provider_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: membership_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: agent_id
+                  type: BIGINT
+              - column:
+                  name: agent_scope_id
+                  type: BIGINT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: access_token_encrypted
+                  type: text
+                  constraints:
+                    nullable: false
+              - column:
+                  name: refresh_token_encrypted
+                  type: text
+              - column:
+                  name: token_type
+                  type: varchar(32)
+                  defaultValue: "Bearer"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: granted_scopes
+                  type: text
+              - column:
+                  name: expires_at
+                  type: timestamp(3)
+              - column:
+                  name: external_account_id
+                  type: varchar(256)
+              - column:
+                  name: status
+                  type: varchar(32)
+                  defaultValue: "ACTIVE"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_refreshed_at
+                  type: timestamp(3)
+              - column:
+                  name: last_used_at
+                  type: timestamp(3)
+              - column:
+                  name: created_at
+                  type: timestamp(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp(3)
+                  defaultValueComputed: CURRENT_TIMESTAMP(3)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: timestamp(3)
+        - addUniqueConstraint:
+            tableName: agent_outbound_grants
+            columnNames: tenant_id, provider_id, membership_id, agent_scope_id
+            constraintName: uk_agent_outbound_grants_t_p_m_a
+        - createIndex:
+            tableName: agent_outbound_grants
+            indexName: idx_agent_outbound_grants_t_m_s
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: membership_id
+              - column:
+                  name: status
+        - createIndex:
+            tableName: agent_outbound_grants
+            indexName: idx_agent_outbound_grants_t_agent
+            columns:
+              - column:
+                  name: tenant_id
+              - column:
+                  name: agent_id

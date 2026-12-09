@@ -1,0 +1,166 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 010-acl-entries-create
+      author: uiam
+      comment: 创建 ACL 资源授权条目表 - 多模型权限系统
+      changes:
+        - createTable:
+            tableName: authz_acl_entries
+            remarks: ACL 授权条目表 - 资源级主体直接授权（不经角色）
+            columns:
+              # === 核心标识 ===
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID
+                  constraints:
+                    nullable: false
+
+              # === 作用域 ===
+              - column:
+                  name: space_id
+                  type: BIGINT
+                  remarks: 空间ID（NULL表示租户全局条目）
+
+              # === 资源定位 ===
+              - column:
+                  name: resource_type
+                  type: VARCHAR(50)
+                  remarks: 资源类型（如 document、space）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: resource_uuid
+                  type: "${uuid.type}"
+                  remarks: 目标资源 uuid（对外契约一律 uuid）
+                  constraints:
+                    nullable: false
+
+              # === 主体与授权 ===
+              - column:
+                  name: subject_type
+                  type: VARCHAR(20)
+                  remarks: 主体类型（USER/ORGANIZATION/GROUP/MACHINE，同 SubjectTypeEnum）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: subject_id
+                  type: BIGINT
+                  remarks: 主体内部ID（服务端内部流转，对外出 uuid）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: action
+                  type: VARCHAR(100)
+                  remarks: 动作/权限码，支持尾部 * 通配
+                  constraints:
+                    nullable: false
+              - column:
+                  name: effect
+                  type: VARCHAR(10)
+                  remarks: 效果：PERMIT-允许，DENY-拒绝
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: DATETIME
+                  remarks: 过期时间（NULL表示永久有效）
+
+              # === 审计字段 ===
+              - column:
+                  name: created_by
+                  type: BIGINT
+                  remarks: 创建人ID
+              - column:
+                  name: updated_by
+                  type: BIGINT
+                  remarks: 更新人ID
+              - column:
+                  name: deleted_by
+                  type: BIGINT
+                  remarks: 删除人ID
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  remarks: 创建时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  remarks: 更新时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: DATETIME
+                  remarks: 删除时间
+
+        # === 索引 ===
+        - createIndex:
+            tableName: authz_acl_entries
+            indexName: idx_acl_entries_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+        - createIndex:
+            tableName: authz_acl_entries
+            indexName: idx_acl_entries_space_id
+            columns:
+              - column:
+                  name: space_id
+        - createIndex:
+            tableName: authz_acl_entries
+            indexName: idx_acl_entries_resource
+            columns:
+              - column:
+                  name: resource_type
+              - column:
+                  name: resource_uuid
+        - createIndex:
+            tableName: authz_acl_entries
+            indexName: idx_acl_entries_subject
+            columns:
+              - column:
+                  name: subject_type
+              - column:
+                  name: subject_id
+        - createIndex:
+            tableName: authz_acl_entries
+            indexName: idx_acl_entries_expires_at
+            columns:
+              - column:
+                  name: expires_at

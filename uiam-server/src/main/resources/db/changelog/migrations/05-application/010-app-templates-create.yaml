@@ -1,0 +1,78 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-app-templates-create
+      author: uiam
+      comment: >
+        应用模板目录表：预置按协议分类的应用创建模板（OIDC/SAML/CAS/OAuth2 等），
+        管理员创建应用时可从模板选择，模板携带 config_schema/default_paths 等引导配置。
+        code 为自然键主键（无对外 uuid 身份，不参与 UUID-only Resp 契约），平台级目录，无租户列。
+      changes:
+        - createTable:
+            tableName: uiam_app_templates
+            remarks: 应用模板目录（按协议分类的预置创建模板）
+            columns:
+              - column:
+                  name: code
+                  type: VARCHAR(64)
+                  remarks: 模板代码（自然键主键，如 oidc-generic）
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: name
+                  type: VARCHAR(128)
+                  remarks: 模板名称（展示用）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: category
+                  type: VARCHAR(32)
+                  remarks: 模板分类（如 standard/social/enterprise）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: protocol
+                  type: VARCHAR(32)
+                  remarks: 协议类型（如 OIDC/SAML/CAS/OAUTH2）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: icon_url
+                  type: VARCHAR(512)
+                  remarks: 图标地址
+              - column:
+                  name: docs_url
+                  type: VARCHAR(512)
+                  remarks: 文档地址
+              - column:
+                  name: config_schema
+                  type: TEXT
+                  remarks: 配置项 schema（JSON 文本，描述该模板需填写的配置）
+              - column:
+                  name: default_paths
+                  type: TEXT
+                  remarks: 默认回调/跳转路径（JSON 文本）
+              - column:
+                  name: sort_order
+                  type: INT
+                  defaultValueNumeric: 0
+                  remarks: 展示排序（小者在前）
+              - column:
+                  name: enabled
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  remarks: 是否启用（停用后新应用不可再选用）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false

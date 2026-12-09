@@ -1,0 +1,9 @@
+{
+  "active" : true,
+  "reason" : "reason",
+  "parent_agent_uuid" : "parentAgentUuid",
+  "task_id" : "taskId",
+  "sub_agent_role" : "subAgentRole",
+  "granted_scopes" : [ "grantedScopes" ],
+  "expires_at" : "2026-01-01T00:00:00Z"
+}

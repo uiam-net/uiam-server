@@ -1,0 +1,8 @@
+{
+  "role_id" : "roleId",
+  "role_code" : "roleCode",
+  "role_name" : "roleName",
+  "suggested_description" : "suggestedDescription",
+  "status" : "status",
+  "message" : "message"
+}

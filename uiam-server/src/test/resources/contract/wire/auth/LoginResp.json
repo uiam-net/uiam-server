@@ -1,0 +1,35 @@
+{
+  "access_token" : "accessToken",
+  "refresh_token" : "refreshToken",
+  "token_type" : "tokenType",
+  "expires_in" : 1,
+  "user" : {
+    "user_id" : "userId",
+    "username" : "username",
+    "nickname" : "nickname",
+    "email" : "email",
+    "phone" : "phone",
+    "avatar" : "avatar",
+    "tenant_id" : "tenantId",
+    "tenant_code" : "tenantCode",
+    "tenant_name" : "tenantName",
+    "space_id" : "spaceId"
+  },
+  "requires_tenant_selection" : true,
+  "available_tenants" : [ {
+    "id" : "id",
+    "code" : "code",
+    "name" : "name",
+    "logo" : "logo"
+  } ],
+  "selection_token" : "selectionToken",
+  "requires_space_selection" : true,
+  "available_spaces" : [ {
+    "id" : "id",
+    "code" : "code",
+    "name" : "name",
+    "tenant_id" : "tenantId"
+  } ],
+  "requires_mfa" : true,
+  "mfa_token" : "mfaToken"
+}

@@ -1,0 +1,99 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 005-authn-flow-policy-bindings-create
+      author: uiam
+      comment: 创建认证流程/阶段-策略绑定表
+      changes:
+        - createTable:
+            tableName: authn_flow_policy_bindings
+            remarks: 认证流程/阶段-策略绑定表
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+              - column:
+                  name: tenant_id
+                  type: BIGINT
+                  remarks: 租户ID（0=系统内置默认，跨租户共享）
+                  constraints:
+                    nullable: false
+              - column:
+                  name: flow_id
+                  type: BIGINT
+                  remarks: 绑定的认证流程ID
+              - column:
+                  name: stage_binding_id
+                  type: BIGINT
+                  remarks: 绑定的流程-阶段绑定ID（与 flow_id 二选一，服务层校验）
+              - column:
+                  name: policy_id
+                  type: BIGINT
+                  remarks: 绑定的认证策略ID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: negate
+                  type: BOOLEAN
+                  remarks: 是否取反判定结果
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+              - column:
+                  name: updated_by
+                  type: BIGINT
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: DATETIME
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: DATETIME
+                  remarks: 软删（null=有效）
+
+        - createIndex:
+            tableName: authn_flow_policy_bindings
+            indexName: idx_authn_fp_binding_flow
+            columns:
+              - column:
+                  name: flow_id
+        - createIndex:
+            tableName: authn_flow_policy_bindings
+            indexName: idx_authn_fp_binding_stage_binding
+            columns:
+              - column:
+                  name: stage_binding_id

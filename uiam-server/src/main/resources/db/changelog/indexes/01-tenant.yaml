@@ -1,0 +1,19 @@
+databaseChangeLog:
+  # ================================================================================================
+  # 业务域 01: 租户（最核心，无依赖）
+  # ================================================================================================
+
+  - include:
+      file: db/changelog/migrations/01-tenant/001-tenant-create.yaml
+
+  - include:
+      file: db/changelog/migrations/01-tenant/002-tenant-config-create.yaml
+
+  - include:
+      file: db/changelog/migrations/01-tenant/003-tenant-domain-create.yaml
+
+  - include:
+      file: db/changelog/migrations/01-tenant/004-tenant-settings-create.yaml
+
+  - include:
+      file: db/changelog/migrations/01-tenant/005-tenant-quota-agents.yaml

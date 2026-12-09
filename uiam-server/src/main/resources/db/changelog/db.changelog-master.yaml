@@ -1,0 +1,88 @@
+databaseChangeLog:
+  # ================================================================================================
+  # UIAM 数据库变更主日志
+  # 编排原则：按业务核心 -> 边缘排序，被依赖方在前（tenant -> space -> identity -> ... -> ip-rule）
+  # 全新项目策略：只保证 fresh-install 路径（rebuild-db.sh 删库后由 Liquibase 全量重建），
+  # 不维护升级兼容，不做历史数据回填。
+  # 重写日期：2026-09-03
+  # ================================================================================================
+
+  # ---------- 核心底座：多租户隔离 ----------
+
+  - include:
+      file: db/changelog/indexes/01-tenant.yaml
+
+  - include:
+      file: db/changelog/indexes/02-space.yaml
+
+  # ---------- 核心身份：自然人 / 成员 / 凭证 ----------
+
+  - include:
+      file: db/changelog/indexes/03-identity.yaml
+
+  - include:
+      file: db/changelog/indexes/04-organization.yaml
+
+  # ---------- 应用与认证授权 ----------
+
+  - include:
+      file: db/changelog/indexes/05-application.yaml
+
+  - include:
+      file: db/changelog/indexes/06-authn.yaml
+
+  - include:
+      file: db/changelog/indexes/07-authz.yaml
+
+  # ---------- 安全与审计 ----------
+
+  - include:
+      file: db/changelog/indexes/08-security.yaml
+
+  - include:
+      file: db/changelog/indexes/09-audit.yaml
+
+  # ---------- 支撑能力：集成与配置 ----------
+
+  - include:
+      file: db/changelog/indexes/10-connector.yaml
+
+  - include:
+      file: db/changelog/indexes/11-notify.yaml
+
+  - include:
+      file: db/changelog/indexes/12-system-config.yaml
+
+  # ---------- 边缘扩展 ----------
+
+  - include:
+      file: db/changelog/indexes/13-agent.yaml
+
+  - include:
+      file: db/changelog/indexes/14-metadata.yaml
+
+  - include:
+      file: db/changelog/indexes/15-sensitive.yaml
+
+  - include:
+      file: db/changelog/indexes/16-ip-rule.yaml
+
+  # ---------- 述人（person）：身份×标签绑定 + 属性值袋（分层存储宪法 Wave 3/5） ----------
+
+  - include:
+      file: db/changelog/indexes/17-identity.yaml
+
+  # ---------- 任务中心（job）：unilibs-job 引擎之上的定义正本/执行历史/手动触发/实例层 ----------
+
+  - include:
+      file: db/changelog/indexes/18-job.yaml
+
+  # ---------- 认证流程编排引擎（authn-flow）：流程/阶段/策略/绑定 ----------
+
+  - include:
+      file: db/changelog/indexes/19-authn-flow.yaml
+
+  # ---------- 种子数据（所有 migrations 完成后统一执行） ----------
+
+  - include:
+      file: db/changelog/indexes/99-data-init.yaml

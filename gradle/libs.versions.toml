@@ -1,0 +1,67 @@
+[versions]
+# ========================================
+# Project versions
+# ========================================
+uiam = "1.0.0"
+# 升级 unilibs 家族 5.4.0（版本目录盘点批：已被继承 BOM 管理的库条目去自持版本，
+# 对消费方仅 okhttp/resilience4j 约束变化，uiam 未用；本地仓已发布全套 5.4.0）。
+# 5.3.0 → 5.3.1：升级 unilibs 家族（依赖例行升级批：Redisson 4.8.0 /
+# Hutool 7.0.0-M8 / weixin-java 4.8.6 / commons-lang3 3.22.0 等，本地仓已发布全套）。
+# 5.2.2 → 5.3.0：升级 unilibs 家族（Spring Boot 4.2.0 升级批 minor 定版，本地仓已发布全套）。
+# 5.1.1 → 5.2.2：升级 unilibs 家族（本地仓 ~/.local/share/maven/repository 已发布全套）。
+# 5.0.2 → 5.1.1：任务中心接入需要 5.0.7+ 的 unilibs-job-core 拆分构件、
+# 手动触发三键（triggerSource/triggeredBy/requestUuid）与 JobLog SPI 8 参签名；
+# 区间内 uiam 消费的模块（common/web/jooq/redis/logger/openapi/wechat/wecom）零 ABI 变更。
+unilibs = "5.4.0"
+
+# ========================================
+# Build toolchain versions
+# ========================================
+# 根 build.gradle.kts 的 subprojects{} 读取这些值配置 Java/Kotlin toolchain 与编译目标。
+javaversion = "21"         # JVM Target (运行时最低要求)
+javaToolchain = "25"       # 编译时使用的 JDK 版本
+
+# ========================================
+# Plugin versions（根 build.gradle.kts 用 alias(libs.plugins...) apply false 声明）
+# ========================================
+kotlin = "2.4.10"
+spring-boot = "4.2.0"
+
+# ========================================
+# Custom dependency versions（unilibs BOM 未管理的库）
+# ========================================
+# 注意：jOOQ 版本现由 unilibs BOM（继承自 Spring Boot BOM）统一管理，
+# 不再在此重复定义。见 uiam-jooq/build.gradle.kts 中 jooqCodegenConf 的 BOM 接入。
+
+# WebAuthn/Passkey 密码学验证（task-10：assertion/attestation 真实验签闭环）。
+# Maven Central 上不存在 umbrella 的 com.webauthn4j:webauthn4j 构件，
+# WebAuthnManager 就在 webauthn4j-core 里，统一引 core 即可。
+webauthn4j = "0.31.10.RELEASE"
+
+[libraries]
+# ========================================
+# Platform BOM - 统一依赖版本管理
+# ========================================
+unilibs-dependencies = { module = "tech.zhenbei:unilibs-dependencies", version.ref = "unilibs" }
+
+# ========================================
+# jOOQ codegen 工具链（版本由 unilibs BOM 统一管理）
+# 注意：org.jooq:jooq 运行时不在此声明 —— 它经 unilibs-jooq-spring-boot-starter
+# → spring-boot-starter-jooq 传递，各模块统一用该 starter 即可。
+# 这里只保留 codegen 工具链，unilibs 未覆盖，无法经 starter 传递。
+# ========================================
+jooq-meta = { module = "org.jooq:jooq-meta" }
+jooq-codegen = { module = "org.jooq:jooq-codegen" }
+# LiquibaseDatabase 扩展：让 jOOQ codegen 直接读 Liquibase changelog 生成代码，无需起容器
+jooq-meta-extensions-liquibase = { module = "org.jooq:jooq-meta-extensions-liquibase" }
+
+# ========================================
+# WebAuthn/Passkey（unilibs BOM 未覆盖）
+# ========================================
+webauthn4j-core = { module = "com.webauthn4j:webauthn4j-core", version.ref = "webauthn4j" }
+
+[plugins]
+# 根 build.gradle.kts 用 alias(...) apply false 声明版本，子模块不带 version 引用。
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-spring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotlin" }
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }

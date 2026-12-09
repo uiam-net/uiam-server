@@ -1,0 +1,248 @@
+databaseChangeLog:
+  - property:
+      name: uuid.type
+      value: uuid
+      dbms: postgresql
+
+  - property:
+      name: uuid.type
+      value: char(36)
+      dbms: mysql
+  - property:
+      name: uuid.default
+      value: uuidv7()
+      dbms: postgresql
+
+  - property:
+      name: uuid.default
+      value: (UUID())
+      dbms: mysql
+
+  - changeSet:
+      id: 001-sys-logs-create
+      author: uiam
+      comment: 创建系统审计日志表 - sys_logs
+      changes:
+        - createTable:
+            tableName: sys_logs
+            remarks: UIAM 审计日志表 - 完整记录所有操作
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  remarks: 主键ID (Snowflake)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: "${uuid.type}"
+                  defaultValueComputed: "${uuid.default}"
+                  remarks: 全局唯一标识(UUIDv7)
+                  constraints:
+                    nullable: true
+              - column:
+                  name: tenant_code
+                  type: VARCHAR(100)
+                  remarks: 租户编码
+              - column:
+                  name: audit_type
+                  type: VARCHAR(50)
+                  remarks: 审计类型（AUTHENTICATION, AUTHORIZATION, DATA）
+              - column:
+                  name: action
+                  type: VARCHAR(100)
+                  remarks: 操作类型（LOGIN, LOGOUT, CREATE, UPDATE, DELETE等）
+              - column:
+                  name: module
+                  type: VARCHAR(100)
+                  remarks: 操作模块
+              - column:
+                  name: description
+                  type: VARCHAR(500)
+                  remarks: 操作描述
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  remarks: 操作用户ID
+              - column:
+                  name: username
+                  type: VARCHAR(100)
+                  remarks: 操作用户名
+              - column:
+                  name: real_name
+                  type: VARCHAR(100)
+                  remarks: 操作用户真实姓名
+              - column:
+                  name: subject_type
+                  type: VARCHAR(20)
+                  defaultValue: "USER"
+                  constraints:
+                    nullable: false
+                  remarks: 操作主体类型：USER=人类直接操作；MACHINE=数字员工/服务账号执行（委托 token 时实际执行者为 agent）
+              - column:
+                  name: on_behalf_of_id
+                  type: BIGINT
+                  remarks: 名义人 membership 内部ID（仅委托 token 有值：agent 代表该用户操作，取 user_id claim）
+              - column:
+                  name: on_behalf_of_name
+                  type: VARCHAR(100)
+                  remarks: 名义人用户名（委托 token 的 sub）
+              - column:
+                  name: act_chain
+                  type: TEXT
+                  remarks: 委托链 JSON（RFC 8693 act 嵌套，agent3→agent2→agent1→user 完整链）
+              - column:
+                  name: target_type
+                  type: VARCHAR(100)
+                  remarks: 目标对象类型
+              - column:
+                  name: target_id
+                  type: BIGINT
+                  remarks: 目标对象ID
+              - column:
+                  name: target_name
+                  type: VARCHAR(255)
+                  remarks: 目标对象名称
+              - column:
+                  name: request_url
+                  type: VARCHAR(500)
+                  remarks: 请求URL
+              - column:
+                  name: request_method
+                  type: VARCHAR(10)
+                  remarks: 请求方法（GET, POST, PUT, DELETE）
+              - column:
+                  name: request_params
+                  type: TEXT
+                  remarks: 请求参数（JSON格式）
+              - column:
+                  name: request_body
+                  type: TEXT
+                  remarks: 请求体（JSON格式）
+              - column:
+                  name: response_code
+                  type: INT
+                  remarks: 响应状态码
+              - column:
+                  name: response_message
+                  type: VARCHAR(500)
+                  remarks: 响应消息
+              - column:
+                  name: before_data
+                  type: TEXT
+                  remarks: 操作前数据（JSON格式）
+              - column:
+                  name: after_data
+                  type: TEXT
+                  remarks: 操作后数据（JSON格式）
+              - column:
+                  name: changed_fields
+                  type: TEXT
+                  remarks: 变更字段（JSON数组）
+              - column:
+                  name: client_ip
+                  type: VARCHAR(50)
+                  remarks: 客户端IP地址
+              - column:
+                  name: user_agent
+                  type: VARCHAR(500)
+                  remarks: 用户代理
+              - column:
+                  name: device_type
+                  type: VARCHAR(20)
+                  remarks: 设备类型（PC, Mobile, Tablet）
+              - column:
+                  name: os_name
+                  type: VARCHAR(100)
+                  remarks: 操作系统
+              - column:
+                  name: browser_name
+                  type: VARCHAR(100)
+                  remarks: 浏览器名称
+              - column:
+                  name: location
+                  type: VARCHAR(200)
+                  remarks: 地理位置
+              - column:
+                  name: result
+                  type: VARCHAR(20)
+                  remarks: 操作结果（SUCCESS, FAILURE）
+                  defaultValue: "SUCCESS"
+              - column:
+                  name: error_message
+                  type: TEXT
+                  remarks: 错误信息
+              - column:
+                  name: duration
+                  type: BIGINT
+                  remarks: 执行耗时（毫秒）
+              - column:
+                  name: risk_level
+                  type: VARCHAR(20)
+                  remarks: 风险等级（LOW, MEDIUM, HIGH, CRITICAL）
+                  defaultValue: "LOW"
+              - column:
+                  name: session_id
+                  type: VARCHAR(64)
+                  remarks: 会话ID
+              - column:
+                  name: trace_id
+                  type: VARCHAR(64)
+                  remarks: 请求追踪ID
+              - column:
+                  name: created_at
+                  type: DATETIME
+                  remarks: 创建时间
+                  constraints:
+                    nullable: false
+              - column:
+                  name: remark
+                  type: TEXT
+                  remarks: 备注
+
+        # 创建索引
+        - createIndex:
+            tableName: sys_logs
+            indexName: idx_sys_logs_tenant_code
+            columns:
+              - column:
+                  name: tenant_code
+        - createIndex:
+            tableName: sys_logs
+            indexName: idx_sys_logs_user_id
+            columns:
+              - column:
+                  name: user_id
+        - createIndex:
+            tableName: sys_logs
+            indexName: idx_sys_logs_audit_type
+            columns:
+              - column:
+                  name: audit_type
+        - createIndex:
+            tableName: sys_logs
+            indexName: idx_sys_logs_action
+            columns:
+              - column:
+                  name: action
+        - createIndex:
+            tableName: sys_logs
+            indexName: idx_sys_logs_target
+            columns:
+              - column:
+                  name: target_type
+              - column:
+                  name: target_id
+        - createIndex:
+            tableName: sys_logs
+            indexName: idx_sys_logs_created_at
+            columns:
+              - column:
+                  name: created_at
+        - createIndex:
+            tableName: sys_logs
+            indexName: idx_sys_logs_trace_id
+            columns:
+              - column:
+                  name: trace_id

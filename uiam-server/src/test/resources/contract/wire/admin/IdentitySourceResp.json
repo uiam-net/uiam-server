@@ -1,0 +1,33 @@
+{
+  "id" : "id",
+  "name" : "name",
+  "type" : "type",
+  "code" : "code",
+  "status" : 1,
+  "tenant_id" : "tenantId",
+  "config" : "config",
+  "sync_enabled" : true,
+  "last_synced_at" : "2026-01-01T00:00:00Z",
+  "created_at" : "2026-01-01T00:00:00Z",
+  "updated_at" : "2026-01-01T00:00:00Z",
+  "space" : {
+    "uuid" : "uuid",
+    "code" : "code",
+    "name" : "name"
+  },
+  "sovereignty_mode" : "erp_master",
+  "pass_through_auth_enabled" : true,
+  "writeback_enabled" : true,
+  "tunnel_status" : "online",
+  "last_heartbeat_at" : "2026-01-01T00:00:00Z",
+  "sync_cursors" : {
+    "sample_key" : "sample_value"
+  },
+  "client_id" : "clientId",
+  "client_secret_masked" : "clientSecretMasked",
+  "sidecar_credentials" : {
+    "client_id" : "clientId",
+    "client_secret" : "clientSecret",
+    "secret_exposed_at" : "2026-01-01T00:00:00Z"
+  }
+}
